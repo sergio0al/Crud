@@ -48,6 +48,8 @@ begin
 end;
 $$;
 
+revoke all on function public.comprobar_asignado(), public.desasignar_al_salir() from public, anon, authenticated;
+
 drop trigger if exists desasignar_al_salir on public.tablero_miembros;
 create trigger desasignar_al_salir
   after delete on public.tablero_miembros

@@ -24,6 +24,14 @@ insert into public.correo_config (clave, valor)
 values ('secreto', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''))
 on conflict (clave) do nothing;
 
+-- Último correo de prueba de cada usuario (para limitar cuántos se piden y no agotar el cupo de Gmail)
+create table if not exists public.correo_pruebas (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  ultima  timestamptz not null default now()
+);
+alter table public.correo_pruebas enable row level security;
+revoke all on public.correo_pruebas from anon, authenticated;
+
 -- ---------- Cola de correos ----------
 create table if not exists public.correos_pendientes (
   id           uuid primary key default gen_random_uuid(),
@@ -161,8 +169,12 @@ begin
 end;
 $$;
 
+-- Nadie las llama desde la web (solo los triggers y la tarea programada). Hay que quitárselas también
+-- a PUBLIC: PostgreSQL le da permiso por defecto y anon/authenticated lo heredan.
 revoke all on function public.encolar_correo(uuid, text, uuid, text), public.interesados(public.proyectos),
-  public.encolar_entregas() from anon, authenticated;
+  public.encolar_entregas(), public.nombre_de(uuid), public.nombre_estado(text),
+  public.correo_tarea_nueva(), public.correo_asignacion(), public.correo_cambio_estado(), public.correo_comentario()
+  from public, anon, authenticated;
 
 -- ---------- Tareas programadas ----------
 -- Cada 2 minutos: enviar lo pendiente (la Edge Function comprueba el secreto)

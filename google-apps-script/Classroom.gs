@@ -6,7 +6,8 @@
  * Instrucciones completas en CLASSROOM.md (raíz del proyecto).
  */
 
-// ⚠️ Cambia esta clave por una tuya (letras y números, sin espacios).
+// ⚠️ Cambia esta clave por una tuya: al menos 16 letras y números, sin espacios.
+// Con el valor de ejemplo o una clave más corta el script no responde.
 // La misma clave irá al final de la URL: ...?token=TU_CLAVE
 const TOKEN = 'cambia-esta-clave';
 
@@ -32,8 +33,13 @@ const MESES = {
   dic: 11, diciembre: 11, dec: 11, december: 11,
 };
 
+// El script es público (cualquiera con la URL puede llamarlo): solo funciona con un token propio y largo
+function tokenValido(e) {
+  return TOKEN !== 'cambia-esta-clave' && TOKEN.length >= 16 && e && e.parameter && e.parameter.token === TOKEN;
+}
+
 function doGet(e) {
-  if (!e || !e.parameter || e.parameter.token !== TOKEN) {
+  if (!tokenValido(e)) {
     return json({ error: 'No autorizado: revisa el token de la URL' });
   }
   if (e.parameter.accion === 'crearDoc') return json(crearDocumento(e.parameter));
@@ -45,7 +51,7 @@ function doGet(e) {
  * accion "correo": envía desde tu Gmail una notificación de Sarflow a un usuario de la app.
  */
 function doPost(e) {
-  if (!e || !e.parameter || e.parameter.token !== TOKEN) {
+  if (!tokenValido(e)) {
     return json({ error: 'No autorizado: revisa el token de la URL' });
   }
   let datos = {};

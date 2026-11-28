@@ -4,7 +4,7 @@ import { iniciales } from '../auth'
 import Markdown from './Markdown'
 import Desarrollo from './Desarrollo'
 import { IconoCerrar, IconoEnlace, IconoGithub, IconoMas, IconoPrioridad, IconoPuntos, IconoTarea } from './Iconos'
-import { crearDocumento, crearRepositorio, integracionDe } from '../integraciones'
+import { crearDocumento, crearRepositorio, enlaceSeguro, integracionDe } from '../integraciones'
 import { asignaturaDe, colorAsignatura } from '../asignaturas'
 
 const ESTILO_ESTADO = {
@@ -242,9 +242,9 @@ export default function ProyectoPanel({
                 onConectar={onConectarGithub}
                 onGuardar={(repositorio) => onActualizar({ repositorio, ...empezar })}
               />
-              {origen && datos.origen.enlace && (
+              {origen && enlaceSeguro(datos.origen.enlace) && (
                 <TarjetaEnlace
-                  href={datos.origen.enlace}
+                  href={enlaceSeguro(datos.origen.enlace)}
                   icono={<origen.Icono className="size-6" />}
                   colorIcono={origen.color}
                   titulo={`Ver en ${origen.corto}`}
@@ -464,10 +464,10 @@ function TarjetaDocumento({ proyecto, disponible, onGuardar }) {
   const [creando, setCreando] = useState(null) // tipo que se está creando
   const [error, setError] = useState('')
 
-  if (proyecto.documento) {
+  if (enlaceSeguro(proyecto.documento)) {
     const t = tipoDeEnlace(proyecto.documento)
     return (
-      <TarjetaEnlace href={proyecto.documento} icono={<t.Icono />} colorIcono={t.fondo} titulo={t.titulo} subtitulo={`Abrir en ${t.app}`} />
+      <TarjetaEnlace href={enlaceSeguro(proyecto.documento)} icono={<t.Icono />} colorIcono={t.fondo} titulo={t.titulo} subtitulo={`Abrir en ${t.app}`} />
     )
   }
 
@@ -535,10 +535,10 @@ function TarjetaRepositorio({ proyecto, disponible, onConectar, onGuardar }) {
   const limpio = url.trim().replace(/\.git$/, '').replace(/\/+$/, '')
   const valido = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(limpio)
 
-  if (proyecto.repositorio)
+  if (enlaceSeguro(proyecto.repositorio))
     return (
       <TarjetaEnlace
-        href={proyecto.repositorio}
+        href={enlaceSeguro(proyecto.repositorio)}
         icono={<IconoGithub className="size-6" />}
         colorIcono="bg-base-content/10"
         titulo="Repositorio de GitHub"

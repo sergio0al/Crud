@@ -8,7 +8,7 @@ Para leer tu Gmail se usa un pequeño script de Google (gratis, se ejecuta en tu
 1. Entra en <https://script.google.com> con la cuenta de Gmail donde recibes los correos de Classroom.
 2. Pulsa **Nuevo proyecto** y ponle un nombre, por ejemplo `Classroom → Proyectos`.
 3. Borra lo que haya y pega todo el contenido de [`google-apps-script/Classroom.gs`](google-apps-script/Classroom.gs).
-4. Cambia esta línea por una clave tuya (letras y números):
+4. Cambia esta línea por una clave tuya (al menos 16 letras y números; con la de ejemplo o una más corta el script no responde):
    ```js
    const TOKEN = 'cambia-esta-clave';
    ```

@@ -6,6 +6,14 @@
 
 -- Enlace al repositorio creado para cada tarea
 alter table public.proyectos add column if not exists repositorio text;
+-- Solo enlaces a un repositorio de GitHub (se pinta como enlace: nada de otras webs ni esquemas raros)
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'proyectos_repositorio_github') then
+    alter table public.proyectos add constraint proyectos_repositorio_github
+      check (repositorio is null or repositorio ~ '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') not valid;
+  end if;
+end $$;
 
 create table if not exists public.github_privado (
   user_id uuid primary key references auth.users (id) on delete cascade,

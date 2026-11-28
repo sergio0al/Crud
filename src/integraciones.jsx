@@ -28,11 +28,13 @@ export const INTEGRACIONES = {
         ? 'La URL debe ser la de la aplicación web de Google Apps Script (https://script.google.com/...).'
         : !/[?&]token=/.test(url)
           ? 'Falta el token al final de la URL: ...?token=TU_CLAVE'
-          : null,
+          : /[?&]token=cambia-esta-clave(&|$)/.test(url) || (url.match(/[?&]token=([^&#]*)/)?.[1].length ?? 0) < 16
+            ? 'El token debe ser tuyo y tener al menos 16 caracteres (cámbialo también en el script).'
+            : null,
     guia: [
       'Abre script.google.com con la cuenta donde te llegan los correos de Classroom.',
       'Crea un proyecto nuevo y pega el contenido de google-apps-script/Classroom.gs.',
-      'Cambia TOKEN por una clave tuya.',
+      'Cambia TOKEN por una clave tuya (al menos 16 letras y números, que no se pueda adivinar).',
       'Ejecuta la función probar y acepta los permisos de Gmail.',
       'Implementar → Nueva implementación → Aplicación web. Ejecutar como: Yo. Acceso: Cualquier usuario.',
       'Copia la URL, añade ?token=TU_CLAVE al final y pégala aquí.',
@@ -119,6 +121,9 @@ export const HERRAMIENTAS = {
   },
 }
 const TODAS = { ...INTEGRACIONES, ...HERRAMIENTAS }
+
+/** El enlace solo si es https (lo que se guarda en la base de datos se pinta como enlace: nada de otros esquemas) */
+export const enlaceSeguro = (url) => (typeof url === 'string' && /^https:\/\//i.test(url.trim()) ? url.trim() : undefined)
 
 /** Datos de la integración de la que viene un proyecto (o undefined si se creó a mano) */
 export const integracionDe = (proyecto) => INTEGRACIONES[proyecto?.origen?.tipo]

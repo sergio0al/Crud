@@ -10,6 +10,38 @@ const cors = {
 const responder = (datos: unknown, status = 200) =>
   new Response(JSON.stringify(datos), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
+// ---------- Secretos cifrados (AES-GCM con el secreto CLAVE_CIFRADO de las Edge Functions) ----------
+// La misma clave en las funciones classroom, moodle, github y correo. Si no está puesta, se guarda como antes
+// (sin cifrar). Los valores guardados sin cifrar se siguen leyendo y se cifran la próxima vez que se usan.
+const PREFIJO_CIFRADO = 'enc:v1:'
+let claveCifrado: Promise<CryptoKey | null> | null = null
+function obtenerClave() {
+  claveCifrado ??= (async () => {
+    const texto = Deno.env.get('CLAVE_CIFRADO')
+    if (!texto) return null
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto))
+    return crypto.subtle.importKey('raw', hash, 'AES-GCM', false, ['encrypt', 'decrypt'])
+  })()
+  return claveCifrado
+}
+const aBase64 = (b: Uint8Array) => btoa(String.fromCharCode(...b))
+const deBase64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+const estaCifrado = (valor: string) => valor.startsWith(PREFIJO_CIFRADO)
+async function cifrar(texto: string) {
+  const clave = await obtenerClave()
+  if (!clave) return texto
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const datos = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, clave, new TextEncoder().encode(texto)))
+  return `${PREFIJO_CIFRADO}${aBase64(iv)}.${aBase64(datos)}`
+}
+async function descifrar(valor: string) {
+  if (!estaCifrado(valor)) return valor
+  const clave = await obtenerClave()
+  if (!clave) throw new Error('Falta el secreto CLAVE_CIFRADO en la Edge Function')
+  const [iv, datos] = valor.slice(PREFIJO_CIFRADO.length).split('.').map(deBase64)
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, clave, datos))
+}
+
 const ZONA = 'Europe/Madrid'
 
 // ---------- Lectura del formato iCal (.ics) ----------
@@ -64,6 +96,7 @@ function aTareas(texto: string, urlCalendario: string) {
     .filter((e) => e.UID && e.SUMMARY && !NO_ES_ENTREGA.test(desescapar(e.SUMMARY)))
     .map((e) => {
       const f = leerFecha(e.DTSTART)
+      const url = e.URL ? desescapar(e.URL) : ''
       return {
         id: e.UID,
         titulo: limpiarTitulo(desescapar(e.SUMMARY)) || 'Tarea de Moodle',
@@ -71,10 +104,40 @@ function aTareas(texto: string, urlCalendario: string) {
         entrega: f?.fecha ?? null,
         hora: f?.hora ?? null,
         texto: desescapar(e.DESCRIPTION).slice(0, 2000),
-        enlace: e.URL ? desescapar(e.URL) : f ? `${base}/calendar/view.php?view=day&time=${f.ts}` : base,
+        // Solo enlaces https (se pintan como enlace en la app)
+        enlace: /^https:\/\//i.test(url) ? url : f ? `${base}/calendar/view.php?view=day&time=${f.ts}` : base,
       }
     })
     .filter((t) => t.entrega)
+}
+
+// Descarga el calendario con un tiempo máximo y un tamaño máximo (la URL la pone el usuario)
+const MAX_CALENDARIO = 5 * 1024 * 1024
+async function leerCalendario(url: string) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(15000) })
+  if (!r.ok || !r.body) throw new Error('Moodle no respondió bien')
+  const lector = r.body.getReader()
+  const trozos: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await lector.read()
+    if (done) break
+    total += value.length
+    if (total > MAX_CALENDARIO) {
+      await lector.cancel()
+      throw new Error('El calendario es demasiado grande')
+    }
+    trozos.push(value)
+  }
+  const todo = new Uint8Array(total)
+  let posicion = 0
+  for (const t of trozos) {
+    todo.set(t, posicion)
+    posicion += t.length
+  }
+  const texto = new TextDecoder().decode(todo)
+  if (!texto.includes('BEGIN:VCALENDAR')) throw new Error('No es un calendario')
+  return texto
 }
 
 Deno.serve(async (req) => {
@@ -98,7 +161,12 @@ Deno.serve(async (req) => {
 
   const leerUrl = async () => {
     const { data } = await admin.from('moodle_privado').select('url').eq('user_id', userId).maybeSingle()
-    return data?.url as string | undefined
+    if (!data?.url) return undefined
+    const url = await descifrar(data.url as string)
+    // Guardado antes de activar el cifrado: se cifra ahora
+    if (!estaCifrado(data.url) && (await obtenerClave()))
+      await admin.from('moodle_privado').update({ url: await cifrar(url) }).eq('user_id', userId)
+    return url
   }
 
   switch (cuerpo.accion) {
@@ -112,13 +180,11 @@ Deno.serve(async (req) => {
       if (!/[?&]authtoken=/.test(url)) return responder({ error: 'Al enlace le falta el authtoken.' }, 400)
       // Comprobar que funciona antes de guardarlo
       try {
-        const r = await fetch(url)
-        const texto = await r.text()
-        if (!r.ok || !texto.includes('BEGIN:VCALENDAR')) throw new Error()
+        await leerCalendario(url)
       } catch {
         return responder({ error: 'Moodle no devolvió un calendario con ese enlace. Revisa que esté completo.' }, 400)
       }
-      const { error } = await admin.from('moodle_privado').upsert({ user_id: userId, url })
+      const { error } = await admin.from('moodle_privado').upsert({ user_id: userId, url: await cifrar(url) })
       if (error) return responder({ error: error.message }, 400)
       return responder({ configurado: true })
     }
@@ -132,9 +198,7 @@ Deno.serve(async (req) => {
       if (!url) return responder({ error: 'Moodle no está conectado' }, 400)
       let texto: string
       try {
-        const r = await fetch(url)
-        texto = await r.text()
-        if (!r.ok || !texto.includes('BEGIN:VCALENDAR')) throw new Error()
+        texto = await leerCalendario(url)
       } catch {
         return responder({ error: 'No se pudo leer el calendario de Moodle. Puede que el enlace haya caducado.' }, 502)
       }

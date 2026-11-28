@@ -86,7 +86,7 @@ export default function Usuarios({ usuario }) {
                 value={form.password}
                 onChange={cambiar}
                 className="input join-item w-full font-mono"
-                placeholder="Mínimo 6 caracteres"
+                placeholder="Mínimo 10 caracteres"
               />
               <button
                 type="button"
@@ -198,7 +198,7 @@ export default function Usuarios({ usuario }) {
                 <input
                   autoFocus
                   className="input join-item w-full font-mono"
-                  placeholder="Nueva contraseña (mínimo 6)"
+                  placeholder="Nueva contraseña (mínimo 10)"
                   value={cambiandoClave.password}
                   onChange={(e) => setCambiandoClave({ ...cambiandoClave, password: e.target.value })}
                 />

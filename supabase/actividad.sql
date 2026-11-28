@@ -34,6 +34,8 @@ begin
 end;
 $$;
 
+revoke all on function public.apuntar_cambio_estado() from public, anon, authenticated;
+
 drop trigger if exists apuntar_cambio_estado on public.proyectos;
 create trigger apuntar_cambio_estado
   after update of estado on public.proyectos

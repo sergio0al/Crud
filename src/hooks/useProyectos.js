@@ -183,8 +183,10 @@ export function useProyectos(perfil) {
 
   const borrar = async (id) => {
     setProyectos((ps) => ps.filter((p) => p.id !== id))
-    const { error } = await supabase.from('proyectos').delete().eq('id', id)
+    // Si RLS no deja borrarla (tarea de otra persona en una tabla compartida), no da error: simplemente no borra nada
+    const { data, error } = await supabase.from('proyectos').delete().eq('id', id).select('id')
     if (error) fallo(error)
+    else if (!data?.length) fallo(new Error('Solo quien creó la tarea o el propietario de la tabla puede eliminarla.'))
   }
 
   const comentar = async (id, texto) => {

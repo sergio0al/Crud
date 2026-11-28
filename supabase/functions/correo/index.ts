@@ -17,20 +17,63 @@ const responder = (datos: unknown, status = 200) =>
 
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
+const ESPERA_PRUEBA = 10 * 60000 // entre dos correos de prueba del mismo usuario
+
+// Compara dos textos tardando lo mismo aunque difieran pronto (para el secreto de la tarea programada)
+function iguales(a: string, b: string) {
+  const x = new TextEncoder().encode(a)
+  const y = new TextEncoder().encode(b)
+  let diferencia = x.length ^ y.length
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diferencia |= (x[i] ?? 0) ^ (y[i] ?? 0)
+  return diferencia === 0
+}
+
+// ---------- Secretos cifrados (AES-GCM con el secreto CLAVE_CIFRADO de las Edge Functions) ----------
+// La misma clave en las funciones classroom, moodle, github y correo. Los valores guardados antes de
+// activar el cifrado (sin el prefijo) se siguen leyendo tal cual.
+const PREFIJO_CIFRADO = 'enc:v1:'
+let claveCifrado: Promise<CryptoKey | null> | null = null
+function obtenerClave() {
+  claveCifrado ??= (async () => {
+    const texto = Deno.env.get('CLAVE_CIFRADO')
+    if (!texto) return null
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto))
+    return crypto.subtle.importKey('raw', hash, 'AES-GCM', false, ['encrypt', 'decrypt'])
+  })()
+  return claveCifrado
+}
+const deBase64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+async function descifrar(valor: string) {
+  if (!valor.startsWith(PREFIJO_CIFRADO)) return valor
+  const clave = await obtenerClave()
+  if (!clave) throw new Error('Falta el secreto CLAVE_CIFRADO en la Edge Function "correo"')
+  const [iv, datos] = valor.slice(PREFIJO_CIFRADO.length).split('.').map(deBase64)
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, clave, datos))
+}
+
 // Envía un correo con el script de Google del owner (sale de su Gmail con el nombre "Sarflow")
 async function enviarCorreo(urlScript: string | null, para: { email: string; nombre: string }, asunto: string, html: string) {
   if (!urlScript) throw new Error('El owner no tiene conectado el script de Google (Classroom)')
   let datos: { enviado?: boolean; error?: string }
+  let r: Response
   try {
-    const r = await fetch(urlScript, {
+    r = await fetch(urlScript, {
       method: 'POST',
       redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ accion: 'correo', para: para.email, asunto, html, texto: asunto }),
     })
-    datos = await r.json()
+  } catch (err) {
+    throw new Error(`No se pudo contactar con el script de Google: ${(err as Error).message}`)
+  }
+  const texto = await r.text()
+  try {
+    datos = JSON.parse(texto)
   } catch {
-    throw new Error('El script de Google no respondió. ¿Has publicado la versión nueva del script?')
+    // Google devolvió una página (falta autorizar, versión sin doPost…): se enseña qué dice para saber el motivo
+    const titulo = texto.match(/<title>([^<]*)<\/title>/i)?.[1]?.trim()
+    const resumen = (titulo || texto.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 160)
+    throw new Error(`El script de Google respondió ${r.status} sin datos: "${resumen}". ¿Has publicado la versión nueva del script y autorizado probarCorreo?`)
   }
   if (datos.error) throw new Error(datos.error)
   if (!datos.enviado) throw new Error('El script no confirmó el envío. Publica la versión nueva de Classroom.gs.')
@@ -80,27 +123,40 @@ Deno.serve(async (req) => {
     const { data: owner } = await admin.from('perfiles').select('id').eq('rol', 'owner').limit(1).maybeSingle()
     if (!owner) return null
     const { data } = await admin.from('classroom_privado').select('url').eq('user_id', owner.id).maybeSingle()
-    return (data?.url as string | undefined) ?? null
+    return data?.url ? await descifrar(data.url as string) : null
   }
 
   const config = async (clave: string) =>
     ((await admin.from('correo_config').select('valor').eq('clave', clave).maybeSingle()).data?.valor as string | undefined) ?? null
+
+  // Dirección de la app para el botón "Abrir Sarflow": la variable de entorno APP_URL manda;
+  // si no está, la que guardó el owner con su correo de prueba
+  const direccionApp = async () => Deno.env.get('APP_URL') || (await config('app_url'))
 
   // ---------- Correo de prueba para el usuario que lo pide ----------
   if (cuerpo.accion === 'prueba') {
     const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
     const { data: quien, error } = await admin.auth.getUser(jwt)
     if (error || !quien?.user) return responder({ error: 'Sesión no válida' }, 401)
-    // Se recuerda la dirección de la app para poner el botón "Abrir Sarflow" en los correos
+    const { data: perfil } = await admin.from('perfiles').select('email, nombre, rol').eq('id', quien.user.id).single()
+
+    // Como mucho una prueba cada 10 minutos por persona (cada correo gasta del cupo diario del Gmail del owner)
+    const { data: ultima } = await admin.from('correo_pruebas').select('ultima').eq('user_id', quien.user.id).maybeSingle()
+    const espera = ultima ? Date.parse(ultima.ultima) + ESPERA_PRUEBA - Date.now() : 0
+    if (espera > 0) return responder({ error: `Ya pediste un correo de prueba hace poco. Vuelve a probar en ${Math.ceil(espera / 60000)} min.` }, 429)
+    await admin.from('correo_pruebas').upsert({ user_id: quien.user.id, ultima: new Date().toISOString() })
+
+    // Solo el owner puede fijar la dirección de la app (si no hay APP_URL): si la pudiera cambiar cualquiera,
+    // podría hacer que el botón de todos los correos llevara a otra web
     const app = String(cuerpo.app ?? '')
-    if (/^https:\/\/[\w.-]+(:\d+)?$/.test(app)) await admin.from('correo_config').upsert({ clave: 'app_url', valor: app })
-    const { data: perfil } = await admin.from('perfiles').select('email, nombre').eq('id', quien.user.id).single()
+    if (perfil?.rol === 'owner' && !Deno.env.get('APP_URL') && /^https:\/\/[\w.-]+(:\d+)?$/.test(app))
+      await admin.from('correo_config').upsert({ clave: 'app_url', valor: app })
     try {
       await enviarCorreo(
         await urlScript(),
         { email: perfil?.email ?? quien.user.email!, nombre: perfil?.nombre ?? '' },
         'Sarflow: correo de prueba',
-        plantilla(perfil?.nombre ?? '', [{ titulo: 'Correo de prueba', texto: 'Si lees esto, las notificaciones por correo funcionan.' }], await config('app_url')),
+        plantilla(perfil?.nombre ?? '', [{ titulo: 'Correo de prueba', texto: 'Si lees esto, las notificaciones por correo funcionan.' }], await direccionApp()),
       )
     } catch (err) {
       return responder({ error: (err as Error).message }, 400)
@@ -111,7 +167,7 @@ Deno.serve(async (req) => {
   // ---------- Envío de la cola (tarea programada) ----------
   if (cuerpo.accion === 'enviar') {
     const secreto = await config('secreto')
-    if (!secreto || cuerpo.secreto !== secreto) return responder({ error: 'No autorizado' }, 401)
+    if (!secreto || !iguales(String(cuerpo.secreto ?? ''), secreto)) return responder({ error: 'No autorizado' }, 401)
 
     const { data: pendientes, error } = await admin
       .from('correos_pendientes')
@@ -127,7 +183,7 @@ Deno.serve(async (req) => {
     for (const p of pendientes) porPersona.set(p.destinatario, [...(porPersona.get(p.destinatario) ?? []), p])
 
     const { data: perfiles } = await admin.from('perfiles').select('id, email, nombre').in('id', [...porPersona.keys()])
-    const appUrl = await config('app_url')
+    const appUrl = await direccionApp()
     const script = await urlScript()
     let enviados = 0
 

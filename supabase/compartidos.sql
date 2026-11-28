@@ -56,7 +56,8 @@ declare invitado uuid;
 begin
   if not es_propietario(t) then raise exception 'Solo el propietario puede añadir miembros'; end if;
   select id into invitado from perfiles where lower(email) = lower(trim(correo));
-  if invitado is null then raise exception 'No hay ninguna cuenta con el correo %', trim(correo); end if;
+  -- Mensaje genérico: no confirma qué correos tienen cuenta
+  if invitado is null then raise exception 'No se pudo añadir a esa persona. Comprueba que el correo es el de su cuenta.'; end if;
   insert into tablero_miembros (tablero_id, user_id) values (t, invitado) on conflict do nothing;
 end;
 $$;
@@ -82,8 +83,12 @@ language sql stable security definer set search_path = public as $$
   where yo.user_id = auth.uid();
 $$;
 
-revoke all on function public.crear_tablero(text), public.invitar_a_tablero(uuid, text),
-  public.miembros_tablero(uuid), public.companeros() from anon;
+-- Por defecto PostgreSQL deja ejecutar las funciones a PUBLIC (y anon/authenticated lo heredan):
+-- hay que quitárselo a PUBLIC y dárselo solo a los usuarios con sesión.
+revoke all on function public.es_miembro(uuid), public.es_propietario(uuid), public.crear_tablero(text),
+  public.invitar_a_tablero(uuid, text), public.miembros_tablero(uuid), public.companeros() from public, anon;
+grant execute on function public.es_miembro(uuid), public.es_propietario(uuid), public.crear_tablero(text),
+  public.invitar_a_tablero(uuid, text), public.miembros_tablero(uuid), public.companeros() to authenticated;
 
 -- ---------- Seguridad (RLS) ----------
 alter table public.tableros         enable row level security;
@@ -111,12 +116,59 @@ create policy "quitar miembros" on public.tablero_miembros
   for delete to authenticated
   using ((user_id = auth.uid() and rol <> 'propietario') or (public.es_propietario(tablero_id) and user_id <> auth.uid()));
 
--- Proyectos: los míos personales o los de tableros donde soy miembro
+-- Proyectos: los míos personales o los de tableros donde soy miembro.
+-- Borrar una tarea de una tabla: solo quien la creó o el propietario de la tabla.
 drop policy if exists "mis proyectos" on public.proyectos;
-create policy "mis proyectos" on public.proyectos
-  for all to authenticated
+drop policy if exists "ver proyectos" on public.proyectos;
+create policy "ver proyectos" on public.proyectos
+  for select to authenticated
+  using ((tablero_id is null and user_id = auth.uid()) or (tablero_id is not null and public.es_miembro(tablero_id)));
+
+drop policy if exists "crear proyectos" on public.proyectos;
+create policy "crear proyectos" on public.proyectos
+  for insert to authenticated
+  with check ((tablero_id is null and user_id = auth.uid()) or (tablero_id is not null and public.es_miembro(tablero_id)));
+
+drop policy if exists "editar proyectos" on public.proyectos;
+create policy "editar proyectos" on public.proyectos
+  for update to authenticated
   using ((tablero_id is null and user_id = auth.uid()) or (tablero_id is not null and public.es_miembro(tablero_id)))
   with check ((tablero_id is null and user_id = auth.uid()) or (tablero_id is not null and public.es_miembro(tablero_id)));
+
+drop policy if exists "borrar proyectos" on public.proyectos;
+create policy "borrar proyectos" on public.proyectos
+  for delete to authenticated
+  using (
+    (tablero_id is null and user_id = auth.uid())
+    or (tablero_id is not null and public.es_miembro(tablero_id) and (user_id = auth.uid() or public.es_propietario(tablero_id)))
+  );
+
+-- El autor (user_id) lo pone el servidor y no se puede cambiar; mover una tarea a otra tabla
+-- (o a mi tablero personal) solo lo puede hacer quien la creó o el propietario de la tabla.
+create or replace function public.proteger_proyecto()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return new; end if; -- lo hace el servidor (Edge Functions con la clave de servicio)
+  if tg_op = 'INSERT' then
+    new.user_id := auth.uid();
+  else
+    if new.user_id is distinct from old.user_id then
+      raise exception 'No se puede cambiar quién creó la tarea';
+    end if;
+    if new.tablero_id is distinct from old.tablero_id and old.user_id <> auth.uid()
+       and not (old.tablero_id is not null and es_propietario(old.tablero_id)) then
+      raise exception 'Solo quien creó la tarea o el propietario de la tabla puede moverla de tabla';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.proteger_proyecto() from public, anon, authenticated;
+
+drop trigger if exists proteger_proyecto on public.proyectos;
+create trigger proteger_proyecto
+  before insert or update on public.proyectos
+  for each row execute function public.proteger_proyecto();
 
 -- Comentarios: se ven los de cualquier proyecto que puedo ver; cada uno solo escribe y borra los suyos
 drop policy if exists "mis comentarios" on public.comentarios;

@@ -36,6 +36,14 @@ create index if not exists proyectos_user_idx on public.proyectos (user_id);
 alter table public.proyectos add column if not exists asignatura text not null default '';
 alter table public.proyectos add column if not exists documento text
   check (documento is null or documento like 'https://docs.google.com/%');
+-- El enlace de origen (Classroom/Moodle) se pinta como enlace: solo https
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'proyectos_origen_enlace_https') then
+    alter table public.proyectos add constraint proyectos_origen_enlace_https
+      check (origen is null or coalesce(origen ->> 'enlace', '') = '' or origen ->> 'enlace' ~ '^https://') not valid;
+  end if;
+end $$;
 
 -- ---------- Comentarios ----------
 create table if not exists public.comentarios (
@@ -73,12 +81,21 @@ begin
     new.id,
     new.email,
     coalesce(nullif(new.raw_user_meta_data ->> 'nombre', ''), split_part(new.email, '@', 1)),
-    case when lower(new.email) = 'hola@alonso.com' then 'owner' else 'usuario' end
+    -- Solo es owner la PRIMERA cuenta de todas (si tiene el correo del owner): si se borra, nadie la "hereda"
+    -- registrándose con ese correo (para nombrar otro owner: update perfiles set rol = 'owner' where id = '...')
+    case when lower(new.email) = 'hola@alonso.com' and not exists (select 1 from perfiles)
+         then 'owner' else 'usuario' end
   )
   on conflict (id) do nothing;
   return new;
 end;
 $$;
+
+-- PostgreSQL deja ejecutar las funciones a PUBLIC por defecto: la del trigger no la debe llamar nadie
+-- y es_owner solo los usuarios con sesión (la usan las políticas)
+revoke all on function public.crear_perfil() from public, anon, authenticated;
+revoke all on function public.es_owner() from public, anon;
+grant execute on function public.es_owner() to authenticated;
 
 drop trigger if exists al_crear_usuario on auth.users;
 create trigger al_crear_usuario
@@ -108,21 +125,28 @@ create policy "editar mi perfil" on public.perfiles
 revoke update on public.perfiles from authenticated, anon;
 grant update (nombre, tema) on public.perfiles to authenticated;
 
--- Proyectos: solo los propios (tablero privado)
-drop policy if exists "mis proyectos" on public.proyectos;
-create policy "mis proyectos" on public.proyectos
-  for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+-- Proyectos y comentarios: solo los propios (tablero privado).
+-- Si ya se ejecutó compartidos.sql (existe tablero_id), sus políticas sustituyen a estas: no se vuelven a crear,
+-- para que ejecutar otra vez este archivo no abra permisos de más.
+do $$
+begin
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'proyectos' and column_name = 'tablero_id') then
+    drop policy if exists "mis proyectos" on public.proyectos;
+    create policy "mis proyectos" on public.proyectos
+      for all to authenticated
+      using (user_id = auth.uid()) with check (user_id = auth.uid());
 
--- Comentarios: solo en mis proyectos
-drop policy if exists "mis comentarios" on public.comentarios;
-create policy "mis comentarios" on public.comentarios
-  for all to authenticated
-  using (user_id = auth.uid())
-  with check (
-    user_id = auth.uid()
-    and exists (select 1 from public.proyectos p where p.id = proyecto_id and p.user_id = auth.uid())
-  );
+    drop policy if exists "mis comentarios" on public.comentarios;
+    create policy "mis comentarios" on public.comentarios
+      for all to authenticated
+      using (user_id = auth.uid())
+      with check (
+        user_id = auth.uid()
+        and exists (select 1 from public.proyectos p where p.id = proyecto_id and p.user_id = auth.uid())
+      );
+  end if;
+end $$;
 
 -- Importados de Classroom: solo los propios
 drop policy if exists "mis importados" on public.classroom_importados;

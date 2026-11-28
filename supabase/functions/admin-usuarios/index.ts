@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
     const password = cuerpo.password ?? ''
     if (!nombre) return responder({ error: 'El nombre es obligatorio' }, 400)
     if (!/^\S+@\S+\.\S+$/.test(email)) return responder({ error: 'El correo no es válido' }, 400)
-    if (password.length < 6) return responder({ error: 'La contraseña debe tener al menos 6 caracteres' }, 400)
+    if (password.length < 10) return responder({ error: 'La contraseña debe tener al menos 10 caracteres' }, 400)
     const { data, error } = await admin.auth.admin.createUser({
       email,
       password,
@@ -56,8 +56,8 @@ Deno.serve(async (req) => {
   }
 
   if (accion === 'password') {
-    if ((cuerpo.password ?? '').length < 6)
-      return responder({ error: 'La contraseña debe tener al menos 6 caracteres' }, 400)
+    if ((cuerpo.password ?? '').length < 10)
+      return responder({ error: 'La contraseña debe tener al menos 10 caracteres' }, 400)
     const { error } = await admin.auth.admin.updateUserById(cuerpo.id, { password: cuerpo.password })
     if (error) return responder({ error: error.message }, 400)
     return responder({ ok: true })

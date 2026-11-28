@@ -10,6 +10,38 @@ const cors = {
 const responder = (datos: unknown, status = 200) =>
   new Response(JSON.stringify(datos), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
+// ---------- Secretos cifrados (AES-GCM con el secreto CLAVE_CIFRADO de las Edge Functions) ----------
+// La misma clave en las funciones classroom, moodle, github y correo. Si no está puesta, se guarda como antes
+// (sin cifrar). Los valores guardados sin cifrar se siguen leyendo y se cifran la próxima vez que se usan.
+const PREFIJO_CIFRADO = 'enc:v1:'
+let claveCifrado: Promise<CryptoKey | null> | null = null
+function obtenerClave() {
+  claveCifrado ??= (async () => {
+    const texto = Deno.env.get('CLAVE_CIFRADO')
+    if (!texto) return null
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto))
+    return crypto.subtle.importKey('raw', hash, 'AES-GCM', false, ['encrypt', 'decrypt'])
+  })()
+  return claveCifrado
+}
+const aBase64 = (b: Uint8Array) => btoa(String.fromCharCode(...b))
+const deBase64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+const estaCifrado = (valor: string) => valor.startsWith(PREFIJO_CIFRADO)
+async function cifrar(texto: string) {
+  const clave = await obtenerClave()
+  if (!clave) return texto
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const datos = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, clave, new TextEncoder().encode(texto)))
+  return `${PREFIJO_CIFRADO}${aBase64(iv)}.${aBase64(datos)}`
+}
+async function descifrar(valor: string) {
+  if (!estaCifrado(valor)) return valor
+  const clave = await obtenerClave()
+  if (!clave) throw new Error('Falta el secreto CLAVE_CIFRADO en la Edge Function')
+  const [iv, datos] = valor.slice(PREFIJO_CIFRADO.length).split('.').map(deBase64)
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, clave, datos))
+}
+
 const API = 'https://api.github.com'
 
 async function github(token: string, ruta: string, init: RequestInit = {}) {
@@ -78,7 +110,12 @@ Deno.serve(async (req) => {
 
   const leer = async () => {
     const { data } = await admin.from('github_privado').select('token, cuenta').eq('user_id', userId).maybeSingle()
-    return data as { token: string; cuenta: string } | null
+    if (!data) return null
+    const token = await descifrar(data.token)
+    // Guardado antes de activar el cifrado: se cifra ahora
+    if (!estaCifrado(data.token) && (await obtenerClave()))
+      await admin.from('github_privado').update({ token: await cifrar(token) }).eq('user_id', userId)
+    return { token, cuenta: data.cuenta as string }
   }
 
   switch (cuerpo.accion) {
@@ -99,7 +136,7 @@ Deno.serve(async (req) => {
       const permisos = res.headers.get('x-oauth-scopes')
       if (permisos !== null && !/\b(repo|public_repo)\b/.test(permisos))
         return responder({ error: 'Al token le falta el permiso "repo". Créalo de nuevo marcando "repo".' }, 400)
-      const { error } = await admin.from('github_privado').upsert({ user_id: userId, token, cuenta: datos.login ?? '' })
+      const { error } = await admin.from('github_privado').upsert({ user_id: userId, token: await cifrar(token), cuenta: datos.login ?? '' })
       if (error) return responder({ error: error.message }, 400)
       return responder({ configurado: true, cuenta: datos.login ?? '' })
     }
@@ -142,12 +179,12 @@ Deno.serve(async (req) => {
       const readme = [
         `# ${titulo}`,
         '',
-        asignatura && `**Asignatura:** ${asignatura}  `,
-        fecha && `**Entrega:** ${fecha}  `,
+        asignatura ? `**Asignatura:** ${asignatura}  ` : null,
+        fecha ? `**Entrega:** ${fecha}  ` : null,
         '',
         descripcion,
       ]
-        .filter((l) => l !== false && l !== undefined)
+        .filter((l) => l !== null) // sin asignatura o sin fecha, esa línea no aparece
         .join('\n')
         .trim()
       await github(fila.token, `/repos/${repo.full_name}/contents/README.md`, {
