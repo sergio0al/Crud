@@ -4,6 +4,13 @@
 
 export const NOVEDADES = [
   {
+    id: 25,
+    fecha: '2026-11-28',
+    tipo: 'mejora',
+    titulo: 'Las tareas de Classroom ya entregadas llegan en Hecho',
+    texto: 'Al importar tareas de Classroom, las que ya has entregado entran directamente en Hecho y el resto en Por hacer.',
+  },
+  {
     id: 24,
     fecha: '2026-11-28',
     tipo: 'nuevo',

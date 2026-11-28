@@ -3,6 +3,7 @@
 // Seguridad: el enlace de cada usuario (con su token) se guarda SOLO en el servidor (tablas *_privado)
 // y lo usa la Edge Function correspondiente. El navegador nunca lo recibe: solo pide las tareas nuevas.
 import { supabase } from './supabase'
+import { comprobadorEntregadas } from './entregas'
 import { IconoClassroom, IconoGithub, IconoMoodle } from './components/Iconos'
 
 const diasHasta = (iso) => Math.ceil((new Date(iso + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000)
@@ -169,7 +170,10 @@ export async function sincronizar(clave) {
   try {
     const { total, nuevas, fechas, entregadas } = await llamar(clave, { accion: 'sincronizar' })
     localStorage.setItem(`${clave}_ultima`, String(Date.now()))
-    return { total, nuevas: nuevas.map(INTEGRACIONES[clave].aProyecto), fechas: fechas ?? [], entregadas: entregadas ?? [] }
+    // Las tareas que ya están entregadas entran directamente en Hecho; el resto, en Por hacer
+    const entregada = comprobadorEntregadas(entregadas ?? [])
+    const proyectos = nuevas.map(INTEGRACIONES[clave].aProyecto).map((p) => (entregada(p) ? { ...p, estado: 'hecho' } : p))
+    return { total, nuevas: proyectos, fechas: fechas ?? [], entregadas: entregadas ?? [] }
   } finally {
     ocupado[clave] = false
   }

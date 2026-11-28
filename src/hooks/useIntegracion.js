@@ -53,7 +53,9 @@ export function useIntegracion(clave, importar, activo, onFechas, onEntregadas) 
         setEstado({ cargando: false, error: '', ultima: Date.now() })
         const n = resultado.nuevas.length
         const avisoHechas = hechas ? `${hechas} ${hechas === 1 ? 'tarea entregada pasa' : 'tareas entregadas pasan'} a Hecho` : ''
-        if (n) setAviso([`${n} ${n === 1 ? 'tarea nueva' : 'tareas nuevas'} de ${info.corto}`, avisoHechas].filter(Boolean).join(' · '))
+        const yaEntregadas = resultado.nuevas.filter((p) => p.estado === 'hecho').length
+        const textoNuevas = `${n} ${n === 1 ? 'tarea nueva' : 'tareas nuevas'} de ${info.corto}${yaEntregadas ? ` (${yaEntregadas} ya entregada${yaEntregadas === 1 ? '' : 's'}, en Hecho)` : ''}`
+        if (n) setAviso([textoNuevas, avisoHechas].filter(Boolean).join(' · '))
         else if (hechas) setAviso(avisoHechas)
         else if (!silencioso) setAviso(`No hay tareas nuevas en ${info.corto}`)
       } catch (err) {
