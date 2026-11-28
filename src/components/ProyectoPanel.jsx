@@ -241,6 +241,7 @@ export default function ProyectoPanel({
                 disponible={githubConectado}
                 onConectar={onConectarGithub}
                 onGuardar={(repositorio) => onActualizar({ repositorio, ...empezar })}
+                onDesvincular={() => onActualizar({ repositorio: null })}
               />
               {origen && enlaceSeguro(datos.origen.enlace) && (
                 <TarjetaEnlace
@@ -255,7 +256,8 @@ export default function ProyectoPanel({
           )}
 
           {!creando && proyecto.repositorio && (
-            <Desarrollo proyecto={proyecto} clave={clave} disponible={githubConectado} onConectar={onConectarGithub} />
+            <Desarrollo proyecto={proyecto} clave={clave} disponible={githubConectado} onConectar={onConectarGithub}
+              onCambiarRepositorio={(repositorio) => onActualizar({ repositorio })} />
           )}
 
           {!creando && (
@@ -526,24 +528,39 @@ function TarjetaDocumento({ proyecto, disponible, onGuardar }) {
 }
 
 // Repositorio de GitHub de la entrega: la primera vez se crea (privado, con README) y después siempre abre el mismo
-function TarjetaRepositorio({ proyecto, disponible, onConectar, onGuardar }) {
+function TarjetaRepositorio({ proyecto, disponible, onConectar, onGuardar, onDesvincular }) {
   const [creando, setCreando] = useState(false)
   const [error, setError] = useState('')
   // Vincular uno que ya existe pegando su enlace
   const [vinculando, setVinculando] = useState(false)
   const [url, setUrl] = useState('')
+  const [quitando, setQuitando] = useState(false) // pidiendo confirmación para desvincular
   const limpio = url.trim().replace(/\.git$/, '').replace(/\/+$/, '')
   const valido = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(limpio)
 
   if (enlaceSeguro(proyecto.repositorio))
     return (
-      <TarjetaEnlace
-        href={enlaceSeguro(proyecto.repositorio)}
-        icono={<IconoGithub className="size-6" />}
-        colorIcono="bg-base-content/10"
-        titulo="Repositorio de GitHub"
-        subtitulo={proyecto.repositorio.replace('https://github.com/', '')}
-      />
+      <div>
+        <TarjetaEnlace
+          href={enlaceSeguro(proyecto.repositorio)}
+          icono={<IconoGithub className="size-6" />}
+          colorIcono="bg-base-content/10"
+          titulo="Repositorio de GitHub"
+          subtitulo={proyecto.repositorio.replace('https://github.com/', '')}
+        />
+        {/* Desvincular: la tarea deja de apuntar al repositorio (en GitHub no se borra nada) */}
+        <div className="mt-1 flex items-center justify-end gap-2 px-1 text-xs">
+          {quitando ? (
+            <>
+              <span className="text-base-content/60">¿Quitarlo de esta tarea? En GitHub no se borra.</span>
+              <button className="text-error hover:underline" onClick={() => { setQuitando(false); onDesvincular() }}>Quitar</button>
+              <button className="text-base-content/60 hover:underline" onClick={() => setQuitando(false)}>Cancelar</button>
+            </>
+          ) : (
+            <button className="text-base-content/50 hover:text-error" onClick={() => setQuitando(true)}>Desvincular</button>
+          )}
+        </div>
+      </div>
     )
 
   const crear = async () => {

@@ -215,7 +215,14 @@ Deno.serve(async (req) => {
 
       const lista = (r: { res: Response; datos: any }) => (r.res.ok && Array.isArray(r.datos) ? r.datos : [])
       return responder({
-        repo: { nombre: info.datos.full_name, url: info.datos.html_url, principal: info.datos.default_branch },
+        repo: {
+          nombre: info.datos.full_name,
+          url: info.datos.html_url,
+          principal: info.datos.default_branch,
+          // false = no es tuyo (no puedes crear ramas ni subir cambios): la app ofrece copiarlo a tu cuenta
+          puedeEscribir: Boolean(info.datos.permissions?.push),
+          privado: Boolean(info.datos.private),
+        },
         ramas: lista(ramas).map((b: any) => ({ nombre: b.name })),
         commits: lista(commits).map((c: any) => ({
           sha: c.sha,
@@ -260,6 +267,33 @@ Deno.serve(async (req) => {
       if (res.status === 403 || res.status === 404) return responder({ error: 'Tu token no tiene permiso para crear ramas en este repositorio.' }, 400)
       if (!res.ok) return responder({ error: datos.message ?? `GitHub respondió ${res.status}` }, 400)
       return responder({ nombre, url: `${info.datos.html_url}/tree/${nombre}` })
+    }
+
+    // Copia (fork) a la cuenta del usuario un repositorio que no es suyo, para poder trabajar en él
+    case 'fork': {
+      const fila = await leer()
+      if (!fila) return responder({ error: 'Conecta GitHub para copiar repositorios' }, 400)
+      const repo = repoDe(cuerpo.repo)
+      if (!repo) return responder({ error: 'El enlace del repositorio no es válido' }, 400)
+
+      const info = await github(fila.token, `/repos/${repo}`)
+      if (info.res.status === 401) return responder({ error: 'GitHub ya no acepta tu token. Vuelve a conectarlo.' }, 400)
+      if (!info.res.ok) return responder({ error: 'No encuentro el repositorio, o tu cuenta de GitHub no tiene acceso a él.' }, 400)
+      if (info.datos.permissions?.push) return responder({ error: 'Este repositorio ya es tuyo: no hace falta copiarlo.' }, 400)
+
+      // Si ya tenías una copia, GitHub devuelve esa en vez de crear otra
+      const { res, datos } = await github(fila.token, `/repos/${repo}/forks`, { method: 'POST', body: JSON.stringify({}) })
+      if (res.status === 401) return responder({ error: 'GitHub ya no acepta tu token. Vuelve a conectarlo.' }, 400)
+      if (res.status === 403) return responder({ error: 'GitHub no deja copiar este repositorio (o a tu token le falta el permiso "repo").' }, 400)
+      if (!res.ok || !datos.full_name) return responder({ error: datos.message ?? `GitHub respondió ${res.status}` }, 400)
+
+      // GitHub crea la copia en segundo plano: se espera unos segundos a que esté lista
+      for (let i = 0; i < 8; i++) {
+        const copia = await github(fila.token, `/repos/${datos.full_name}`)
+        if (copia.res.ok) break
+        await new Promise((r) => setTimeout(r, 1500))
+      }
+      return responder({ url: datos.html_url, nombre: datos.full_name })
     }
 
     default:

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { crearRama, leerDesarrollo } from '../integraciones'
+import { copiarRepositorio, crearRama, leerDesarrollo } from '../integraciones'
 
 // Panel "Desarrollo" de una tarea (como el de Jira): ramas, commits y pull requests de su repositorio de GitHub
 
@@ -31,7 +31,7 @@ function haceCuanto(iso) {
   return d === 1 ? 'ayer' : `hace ${d} días`
 }
 
-export default function Desarrollo({ proyecto, clave, disponible, onConectar }) {
+export default function Desarrollo({ proyecto, clave, disponible, onConectar, onCambiarRepositorio }) {
   const [abierto, setAbierto] = useState(true)
   const [datos, setDatos] = useState(null)
   const [cargando, setCargando] = useState(false)
@@ -83,11 +83,16 @@ export default function Desarrollo({ proyecto, clave, disponible, onConectar }) 
             <p className="px-2 py-1 text-xs text-base-content/50">Cargando datos de GitHub…</p>
           ) : (
             <>
+              {datos.repo.puedeEscribir === false && <NoEsTuyo repo={datos.repo} onCopiado={onCambiarRepositorio} />}
+
               <Accion icono={<IconoRama />} abierta={seccion === 'ramas'} onClick={() => alternar('ramas')}
                 extra={<Contador n={datos.ramas.length} texto="ramas" />}>
-                Crear rama
+                {datos.repo.puedeEscribir === false ? 'Ramas' : 'Crear rama'}
               </Accion>
-              {seccion === 'ramas' && <Ramas datos={datos} sugerida={ramaSugerida(clave, proyecto.titulo)} onCreada={cargar} />}
+              {seccion === 'ramas' && (
+                <Ramas datos={datos} sugerida={ramaSugerida(clave, proyecto.titulo)} onCreada={cargar}
+                  soloLectura={datos.repo.puedeEscribir === false} />
+              )}
 
               <Accion icono={<IconoCommit />} abierta={seccion === 'commits'} onClick={() => alternar('commits')}
                 extra={<Contador n={datos.commits.length} texto="commits recientes" />}>
@@ -110,7 +115,43 @@ export default function Desarrollo({ proyecto, clave, disponible, onConectar }) 
 
 // ---------- Secciones ----------
 
-function Ramas({ datos, sugerida, onCreada }) {
+// Aviso cuando el repositorio es de otra persona: se puede ver, pero no crear ramas ni subir cambios.
+// Ofrece copiarlo (fork) a la cuenta de GitHub del usuario; la tarea pasa a apuntar a la copia.
+function NoEsTuyo({ repo, onCopiado }) {
+  const [copiando, setCopiando] = useState(false)
+  const [error, setError] = useState('')
+
+  const copiar = async () => {
+    setCopiando(true)
+    setError('')
+    try {
+      onCopiado(await copiarRepositorio(repo.nombre))
+    } catch (err) {
+      setError(err.message)
+      setCopiando(false)
+    }
+  }
+
+  return (
+    <div className="mx-2 mb-2 space-y-2 rounded-md bg-warning/10 px-3 py-2.5 text-xs">
+      <p>
+        <span className="font-medium">Este repositorio no es tuyo.</span> Puedes ver sus ramas y commits, pero no crear ramas
+        ni subir cambios.
+      </p>
+      <button className="btn btn-xs btn-primary" disabled={copiando || !onCopiado} onClick={copiar}>
+        {copiando && <span className="loading loading-spinner loading-xs" />}
+        {copiando ? 'Copiando…' : 'Copiar a mi GitHub'}
+      </button>
+      <p className="text-[11px] text-base-content/60">
+        Se crea una copia (fork) en tu cuenta{repo.privado ? '' : ', pública como el original'}, y la tarea pasa a usar tu copia. El
+        original no cambia.
+      </p>
+      {error && <p className="text-error">{error}</p>}
+    </div>
+  )
+}
+
+function Ramas({ datos, sugerida, onCreada, soloLectura }) {
   const [nombre, setNombre] = useState(sugerida)
   const [creando, setCreando] = useState(false)
   const [error, setError] = useState('')
@@ -132,17 +173,23 @@ function Ramas({ datos, sugerida, onCreada }) {
 
   return (
     <Desplegable>
-      <form onSubmit={crear} className="flex gap-2">
-        <input className="input input-sm flex-1 min-w-0 font-mono text-xs" value={nombre} onChange={(e) => setNombre(e.target.value)}
-          placeholder="nombre-de-la-rama" aria-label="Nombre de la rama" />
-        <button className="btn btn-sm btn-primary" disabled={creando || !nombre.trim() || existe}>
-          {creando ? <span className="loading loading-spinner loading-xs" /> : 'Crear'}
-        </button>
-      </form>
-      <p className="text-[11px] text-base-content/50">
-        Se crea desde <span className="font-mono">{datos.repo.principal}</span>.{existe && ' Ya existe una rama con ese nombre.'}
-      </p>
-      {error && <p className="text-xs text-error">{error}</p>}
+      {soloLectura ? (
+        <p className="text-[11px] text-base-content/50">Para crear ramas, copia antes el repositorio a tu GitHub.</p>
+      ) : (
+        <>
+          <form onSubmit={crear} className="flex gap-2">
+            <input className="input input-sm flex-1 min-w-0 font-mono text-xs" value={nombre} onChange={(e) => setNombre(e.target.value)}
+              placeholder="nombre-de-la-rama" aria-label="Nombre de la rama" />
+            <button className="btn btn-sm btn-primary" disabled={creando || !nombre.trim() || existe}>
+              {creando ? <span className="loading loading-spinner loading-xs" /> : 'Crear'}
+            </button>
+          </form>
+          <p className="text-[11px] text-base-content/50">
+            Se crea desde <span className="font-mono">{datos.repo.principal}</span>.{existe && ' Ya existe una rama con ese nombre.'}
+          </p>
+          {error && <p className="text-xs text-error">{error}</p>}
+        </>
+      )}
       <ul className="space-y-0.5">
         {datos.ramas.map((r) => (
           <li key={r.nombre}>

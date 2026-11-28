@@ -166,6 +166,9 @@ export const leerDesarrollo = (repo) => llamar('github', { accion: 'desarrollo',
 /** Crea una rama desde la principal; devuelve { nombre, url } */
 export const crearRama = (repo, nombre) => llamar('github', { accion: 'crearRama', repo, nombre })
 
+/** Copia (fork) a tu cuenta de GitHub un repositorio que no es tuyo; devuelve el enlace de la copia */
+export const copiarRepositorio = async (repo) => (await llamar('github', { accion: 'fork', repo })).url
+
 const ocupado = {}
 
 /** Pide al servidor las tareas nuevas (el servidor ya las marca como importadas). */
