@@ -14,19 +14,62 @@ const dia = (t) => {
 }
 const SEGUIDOS = 5 * 60 * 1000 // mensajes de la misma persona con menos de 5 min se agrupan
 
-/** Botón "Chat" de la cabecera de la tabla (con los mensajes sin leer) y su panel */
-export default function ChatDeTabla({ tablero, usuarioId }) {
-  const [abierto, setAbierto] = useState(false)
+/** Botón "Chat" de la cabecera de la tabla (con los mensajes sin leer) y su panel. Quién está abierto lo decide App. */
+export default function ChatDeTabla({ tablero, usuarioId, abierto, onAbrir, onCerrar }) {
   const chat = useChat(tablero.id, usuarioId, abierto)
   return (
     <>
-      <button className="btn btn-sm bg-base-100 border-base-300 font-normal" onClick={() => setAbierto(true)}>
+      <button className="btn btn-sm bg-base-100 border-base-300 font-normal" onClick={onAbrir}>
         <IconoComentario className="size-4" />
         Chat
         {chat.noLeidos > 0 && <span className="badge badge-primary badge-xs">{chat.noLeidos > 99 ? '99+' : chat.noLeidos}</span>}
       </button>
-      {abierto && <PanelChat chat={chat} tablero={tablero} usuarioId={usuarioId} onCerrar={() => setAbierto(false)} />}
+      {abierto && <PanelChat chat={chat} tablero={tablero} usuarioId={usuarioId} onCerrar={onCerrar} />}
     </>
+  )
+}
+
+const DURACION_AVISO = 7000
+
+/** Avisos flotantes de mensajes nuevos (arriba a la derecha; en el móvil, arriba del todo) */
+export function AvisosChat({ avisos, onAbrir, onQuitar }) {
+  return (
+    <div className="fixed z-[70] top-3 inset-x-3 md:inset-x-auto md:top-20 md:right-6 md:w-80 flex flex-col gap-2 pointer-events-none" aria-live="polite">
+      {avisos.map((a) => (
+        <Aviso key={a.id} aviso={a} onAbrir={() => onAbrir(a)} onQuitar={() => onQuitar(a.id)} />
+      ))}
+    </div>
+  )
+}
+
+function Aviso({ aviso, onAbrir, onQuitar }) {
+  const [pausa, setPausa] = useState(false)
+  // Se va solo a los pocos segundos (salvo con el ratón encima)
+  useEffect(() => {
+    if (pausa) return
+    const t = setTimeout(onQuitar, DURACION_AVISO)
+    return () => clearTimeout(t)
+  }, [pausa, onQuitar])
+
+  return (
+    <div
+      role="status"
+      onMouseEnter={() => setPausa(true)}
+      onMouseLeave={() => setPausa(false)}
+      className="aviso-chat pointer-events-auto flex items-start gap-3 rounded-xl border border-base-300 bg-base-100 p-3 shadow-xl"
+    >
+      <button className="flex items-start gap-3 flex-1 min-w-0 text-left" onClick={onAbrir}>
+        <Avatar nombre={aviso.autor.nombre} foto={aviso.autor.foto} className="size-9 text-xs" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold truncate">{aviso.autor.nombre}</span>
+          <span className="block text-xs text-base-content/60 truncate">en {aviso.tablero.nombre}</span>
+          <span className="block text-sm mt-1 line-clamp-2 break-words">{aviso.texto}</span>
+        </span>
+      </button>
+      <button className="btn btn-ghost btn-xs btn-square -mr-1 -mt-1" onClick={onQuitar} aria-label="Cerrar aviso">
+        <IconoCerrar className="size-3.5" />
+      </button>
+    </div>
   )
 }
 

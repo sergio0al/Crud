@@ -16,6 +16,10 @@ export const TIPOS_NOTIFICACION = [
 export const PREFERENCIAS_INICIALES = {
   ...Object.fromEntries(TIPOS_NOTIFICACION.map((t) => [t.clave, true])),
   propias: true,
+  // Chat de las tablas compartidas: aviso flotante en cualquier apartado, sonido y aviso del sistema
+  chatAviso: true,
+  chatSonido: true,
+  chatSistema: false,
 }
 
 export const preferenciasDe = (usuario) => ({ ...PREFERENCIAS_INICIALES, ...(usuario?.tema?.notificaciones ?? {}) })

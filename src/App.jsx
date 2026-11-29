@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { cerrarSesion, esOwner, usuarioActual } from './auth'
 import { clave, useProyectos } from './hooks/useProyectos'
 import Login from './components/Login'
@@ -20,7 +20,8 @@ import { supabase } from './supabase'
 import { aplicarTema } from './tema'
 import { listarAsignaturas } from './asignaturas'
 import { useTableros } from './hooks/useTableros'
-import ChatDeTabla from './components/Chat'
+import ChatDeTabla, { AvisosChat } from './components/Chat'
+import { useAvisosChat } from './hooks/useAvisosChat'
 import { CabeceraTabla, ModalCompartir, ModalConfirmarTabla, ModalNombreTabla } from './components/TablasCompartidas'
 
 export default function App() {
@@ -89,7 +90,9 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
   // Novedades: la última que ha visto el usuario (para el punto del menú y marcar las que no había visto)
   const [novedadVista, setNovedadVista] = useState(() => leerNovedadVista(usuario.id))
   const [vistaAntes, setVistaAntes] = useState(novedadVista)
+  const [chatAbierto, setChatAbierto] = useState(null) // id de la tabla cuyo chat está abierto
   const setVista = (v) => {
+    setChatAbierto(null) // al cambiar de apartado se cierra el chat
     if (v === 'novedades') {
       setVistaAntes(novedadVista)
       marcarNovedadesVistas(usuario.id)
@@ -109,6 +112,23 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
         ? 'tablero' // la tabla ya no existe o te han quitado de ella
         : vistaElegida
   const enTablero = vista === 'tablero' || Boolean(tableroActual)
+
+  // Avisos de mensajes nuevos del chat, en cualquier apartado
+  const [avisosChat, setAvisosChat] = useState([])
+  const abrirChat = (tableroId) => {
+    setVista(`t:${tableroId}`)
+    setChatAbierto(tableroId)
+    setAvisosChat((as) => as.filter((a) => a.tablero.id !== tableroId))
+  }
+  const quitarAvisoChat = useCallback((id) => setAvisosChat((as) => as.filter((a) => a.id !== id)), [])
+  useAvisosChat({
+    usuarioId: usuario.id,
+    tableros: tablas.tableros,
+    chatVisible: tableroActual && chatAbierto === tableroActual.id ? chatAbierto : null,
+    preferencias: preferenciasDe(usuario),
+    onAviso: (aviso) => setAvisosChat((as) => [...as.filter((a) => a.tablero.id !== aviso.tablero.id), aviso].slice(-3)),
+    onAbrir: abrirChat,
+  })
   const personales = proyectos.filter((p) => p.tablero_id === null)
   const delTablero = tableroActual ? proyectos.filter((p) => p.tablero_id === tableroActual.id) : personales
   const conteos = Object.fromEntries(tablas.tableros.map((t) => [t.id, proyectos.filter((p) => p.tablero_id === t.id).length]))
@@ -231,7 +251,12 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
               {tableroActual && (
                 <CabeceraTabla
                   tablero={tableroActual}
-                  extra={<ChatDeTabla key={tableroActual.id} tablero={tableroActual} usuarioId={usuario.id} />}
+                  extra={
+                    <ChatDeTabla key={tableroActual.id} tablero={tableroActual} usuarioId={usuario.id}
+                      abierto={chatAbierto === tableroActual.id}
+                      onAbrir={() => setChatAbierto(tableroActual.id)}
+                      onCerrar={() => setChatAbierto(null)} />
+                  }
                   onCompartir={() => setModalTabla({ tipo: 'compartir', tablero: tableroActual })}
                   onRenombrar={() => setModalTabla({ tipo: 'renombrar', tablero: tableroActual })}
                   onEliminar={() => setModalTabla({ tipo: 'eliminar', tablero: tableroActual })}
@@ -343,6 +368,8 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
           />
         </Modal>
       )}
+
+      <AvisosChat avisos={avisosChat} onAbrir={(a) => abrirChat(a.tablero.id)} onQuitar={quitarAvisoChat} />
 
       {aviso && (
         <div className="toast toast-center md:toast-end bottom-20 md:bottom-4 z-[1000]">

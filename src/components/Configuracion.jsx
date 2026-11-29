@@ -35,7 +35,8 @@ export default function Configuracion({ usuario, onActualizarUsuario, integracio
   // Preferencias de notificaciones (van dentro del tema para que se guarden en el perfil)
   const avisos = { ...PREFERENCIAS_INICIALES, ...(tema.notificaciones ?? {}) }
   const cambiarAviso = (clave, valor) => cambiar({ notificaciones: { ...avisos, [clave]: valor } })
-  const cambiarCorreo = (clave, valor) => cambiar({ notificaciones: { ...avisos, correo: { ...(avisos.correo ?? {}), [clave]: valor } } })
+  const [permisoSistema, setPermisoSistema] = useState(() => ('Notification' in window ? Notification.permission : 'denied'))
+  const cambiarCorreo =(clave, valor) => cambiar({ notificaciones: { ...avisos, correo: { ...(avisos.correo ?? {}), [clave]: valor } } })
 
   // Correo de prueba (Edge Function "correo")
   const [prueba, setPrueba] = useState({ estado: null, texto: '' })
@@ -196,6 +197,28 @@ export default function Configuracion({ usuario, onActualizarUsuario, integracio
           </button>
           {prueba.texto && <span className={`text-xs ${prueba.estado === 'error' ? 'text-error' : 'text-success'}`}>{prueba.texto}</span>}
         </div>
+      </Tarjeta>
+
+      <Tarjeta titulo="Mensajes del chat" descripcion="Avisos de los mensajes nuevos de tus tablas compartidas, estés en el apartado que estés. Se guarda en tu cuenta.">
+        <ul className="divide-y divide-base-300">
+          <Interruptor titulo="Aviso en la app" texto="Un recuadro arriba a la derecha con el mensaje; al pulsarlo se abre el chat."
+            activo={avisos.chatAviso} onCambiar={(v) => cambiarAviso('chatAviso', v)} />
+          <Interruptor titulo="Sonido" texto="Un sonidito corto con cada mensaje nuevo."
+            activo={avisos.chatSonido && avisos.chatAviso} onCambiar={(v) => cambiarAviso('chatSonido', v)} />
+          <Interruptor titulo="Aviso del sistema" texto={permisoSistema === 'denied'
+              ? 'El navegador tiene bloqueadas las notificaciones de esta web: actívalas en los ajustes del sitio.'
+              : 'Si tienes la app en otra pestaña o minimizada, una notificación del sistema.'}
+            activo={avisos.chatSistema && avisos.chatAviso && permisoSistema === 'granted'}
+            onCambiar={async (v) => {
+              if (v && permisoSistema !== 'granted') {
+                if (!('Notification' in window)) return
+                const permiso = await Notification.requestPermission()
+                setPermisoSistema(permiso)
+                if (permiso !== 'granted') return
+              }
+              cambiarAviso('chatSistema', v)
+            }} />
+        </ul>
       </Tarjeta>
 
       <div className="pt-4">

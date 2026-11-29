@@ -4,6 +4,14 @@
 
 export const NOVEDADES = [
   {
+    id: 28,
+    fecha: '2026-11-29',
+    tipo: 'mejora',
+    titulo: 'Avisos de mensajes del chat con sonido',
+    texto:
+      'Cuando alguien escribe en el chat de una de tus tablas, te llega un aviso con un sonidito estés en el apartado que estés; al pulsarlo se abre ese chat. En Configuración → Notificaciones puedes quitar el sonido o activar también los avisos del sistema.',
+  },
+  {
     id: 27,
     fecha: '2026-11-29',
     tipo: 'nuevo',
