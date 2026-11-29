@@ -82,8 +82,8 @@ function PanelChat({ chat, tablero, usuarioId, onCerrar }) {
   }
 
   return (
-    <aside className="fixed inset-0 z-[60] md:inset-y-0 md:left-auto md:right-0 md:w-96 flex flex-col bg-base-100 md:border-l border-base-300 md:shadow-xl">
-      <header className="flex items-center gap-3 h-16 px-4 border-b border-base-300 shrink-0">
+    <aside className="fixed inset-0 z-[60] md:inset-auto md:bottom-6 md:right-6 md:w-96 md:h-[min(34rem,calc(100vh-7rem))] flex flex-col bg-base-100 md:rounded-2xl md:border border-base-300 md:shadow-2xl overflow-hidden">
+      <header className="flex items-center gap-3 h-14 px-4 border-b border-base-300 shrink-0">
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold truncate">Chat · {tablero.nombre}</h2>
           <div className="flex -space-x-1.5 mt-1">
