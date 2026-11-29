@@ -4,6 +4,14 @@
 
 export const NOVEDADES = [
   {
+    id: 27,
+    fecha: '2026-11-29',
+    tipo: 'nuevo',
+    titulo: 'Chat en cada tabla compartida',
+    texto:
+      'Cada tabla compartida tiene ahora su propio chat: pulsa “Chat” encima del tablero para hablar con los miembros. Los mensajes llegan al momento y el botón muestra cuántos tienes sin leer.',
+  },
+  {
     id: 26,
     fecha: '2026-11-29',
     tipo: 'nuevo',

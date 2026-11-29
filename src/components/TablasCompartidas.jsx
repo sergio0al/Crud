@@ -23,7 +23,7 @@ export function IconoTabla({ nombre, foto, className = 'size-[18px] text-[10px]'
 }
 
 /** Barra encima del tablero cuando se está viendo una tabla compartida */
-export function CabeceraTabla({ tablero, onCompartir, onRenombrar, onEliminar, onSalir }) {
+export function CabeceraTabla({ tablero, extra, onCompartir, onRenombrar, onEliminar, onSalir }) {
   return (
     <div className="flex flex-wrap items-center gap-3 px-4 md:px-8 pt-5">
       <IconoTabla nombre={tablero.nombre} foto={tablero.foto} className="size-9 text-base rounded-lg" />
@@ -34,6 +34,7 @@ export function CabeceraTabla({ tablero, onCompartir, onRenombrar, onEliminar, o
           {tablero.soyPropietario ? ' · eres el propietario' : ''}
         </p>
       </div>
+      {extra}
       <button className="btn btn-sm bg-base-100 border-base-300 font-normal" onClick={onCompartir}>
         <IconoUsuarios className="size-4" />
         {tablero.soyPropietario ? 'Compartir' : 'Miembros'}

@@ -20,6 +20,7 @@ import { supabase } from './supabase'
 import { aplicarTema } from './tema'
 import { listarAsignaturas } from './asignaturas'
 import { useTableros } from './hooks/useTableros'
+import ChatDeTabla from './components/Chat'
 import { CabeceraTabla, ModalCompartir, ModalConfirmarTabla, ModalNombreTabla } from './components/TablasCompartidas'
 
 export default function App() {
@@ -230,6 +231,7 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
               {tableroActual && (
                 <CabeceraTabla
                   tablero={tableroActual}
+                  extra={<ChatDeTabla key={tableroActual.id} tablero={tableroActual} usuarioId={usuario.id} />}
                   onCompartir={() => setModalTabla({ tipo: 'compartir', tablero: tableroActual })}
                   onRenombrar={() => setModalTabla({ tipo: 'renombrar', tablero: tableroActual })}
                   onEliminar={() => setModalTabla({ tipo: 'eliminar', tablero: tableroActual })}

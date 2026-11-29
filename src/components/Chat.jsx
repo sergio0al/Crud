@@ -1,0 +1,204 @@
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import Avatar from './Avatar'
+import { IconoCerrar, IconoComentario, IconoFlecha } from './Iconos'
+import { useChat } from '../hooks/useChat'
+
+const hora = (t) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+const dia = (t) => {
+  const d = new Date(t)
+  const hoy = new Date()
+  const ayer = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 1)
+  if (d.toDateString() === hoy.toDateString()) return 'Hoy'
+  if (d.toDateString() === ayer.toDateString()) return 'Ayer'
+  return d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+}
+const SEGUIDOS = 5 * 60 * 1000 // mensajes de la misma persona con menos de 5 min se agrupan
+
+/** Botón "Chat" de la cabecera de la tabla (con los mensajes sin leer) y su panel */
+export default function ChatDeTabla({ tablero, usuarioId }) {
+  const [abierto, setAbierto] = useState(false)
+  const chat = useChat(tablero.id, usuarioId, abierto)
+  return (
+    <>
+      <button className="btn btn-sm bg-base-100 border-base-300 font-normal" onClick={() => setAbierto(true)}>
+        <IconoComentario className="size-4" />
+        Chat
+        {chat.noLeidos > 0 && <span className="badge badge-primary badge-xs">{chat.noLeidos > 99 ? '99+' : chat.noLeidos}</span>}
+      </button>
+      {abierto && <PanelChat chat={chat} tablero={tablero} usuarioId={usuarioId} onCerrar={() => setAbierto(false)} />}
+    </>
+  )
+}
+
+/** Panel lateral con el chat de una tabla compartida */
+function PanelChat({ chat, tablero, usuarioId, onCerrar }) {
+  const { mensajes, cargando, disponible, enviar, borrar } = chat
+  const [texto, setTexto] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState('')
+  const lista = useRef(null)
+  const caja = useRef(null)
+  const abajo = useRef(true) // si el usuario está al final, los mensajes nuevos le bajan la vista
+  const personas = new Map(tablero.personas.map((p) => [p.id, p]))
+
+  useEffect(() => caja.current?.focus(), [])
+
+  // Escape cierra el chat
+  useEffect(() => {
+    const esc = (e) => e.key === 'Escape' && !document.querySelector('.modal-open') && onCerrar()
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [onCerrar])
+
+  useLayoutEffect(() => {
+    const el = lista.current
+    if (el && abajo.current) el.scrollTop = el.scrollHeight
+  }, [mensajes, cargando])
+
+  const mandar = async (e) => {
+    e?.preventDefault()
+    if (!texto.trim() || enviando) return
+    setEnviando(true)
+    setError('')
+    try {
+      abajo.current = true
+      await enviar(texto)
+      setTexto('')
+      if (caja.current) caja.current.style.height = 'auto'
+    } catch (err) {
+      setError(err.message)
+    }
+    setEnviando(false)
+    caja.current?.focus()
+  }
+
+  const quitar = async (id) => {
+    setError('')
+    try {
+      await borrar(id)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  return (
+    <aside className="fixed inset-0 z-[60] md:inset-y-0 md:left-auto md:right-0 md:w-96 flex flex-col bg-base-100 md:border-l border-base-300 md:shadow-xl">
+      <header className="flex items-center gap-3 h-16 px-4 border-b border-base-300 shrink-0">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-semibold truncate">Chat · {tablero.nombre}</h2>
+          <div className="flex -space-x-1.5 mt-1">
+            {tablero.personas.slice(0, 8).map((p) => (
+              <Avatar key={p.id} nombre={p.nombre} foto={p.foto} className="size-5 text-[9px] ring-2 ring-base-100" />
+            ))}
+          </div>
+        </div>
+        <button className="btn btn-sm btn-ghost btn-square" onClick={onCerrar} aria-label="Cerrar chat">
+          <IconoCerrar className="size-4" />
+        </button>
+      </header>
+
+      <div
+        ref={lista}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          abajo.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+        }}
+        className="flex-1 overflow-y-auto px-4 py-3"
+      >
+        {cargando ? (
+          <div className="grid place-items-center h-full">
+            <span className="loading loading-spinner loading-sm text-base-content/50" />
+          </div>
+        ) : !disponible ? (
+          <p className="text-sm text-base-content/60 text-center mt-10">
+            El chat aún no está activado: ejecuta <code>supabase/chat.sql</code> en Supabase → SQL Editor.
+          </p>
+        ) : !mensajes.length ? (
+          <div className="text-center mt-16 text-sm text-base-content/60">
+            <p className="font-medium text-base-content">Aún no hay mensajes</p>
+            <p className="mt-1">Escribe el primero: lo verán todos los miembros de la tabla.</p>
+          </div>
+        ) : (
+          mensajes.map((m, i) => {
+            const antes = mensajes[i - 1]
+            const nuevoDia = !antes || dia(antes.fecha) !== dia(m.fecha)
+            const seguido = !nuevoDia && antes.autorId === m.autorId && m.fecha - antes.fecha < SEGUIDOS
+            const mio = m.autorId === usuarioId
+            const autor = personas.get(m.autorId)
+            const puedeBorrar = mio || tablero.soyPropietario
+            return (
+              <Fragment key={m.id}>
+                {nuevoDia && (
+                  <div className="divider text-xs text-base-content/50 my-3 first-letter:uppercase">{dia(m.fecha)}</div>
+                )}
+                <div className={`group/msg flex gap-2 ${mio ? 'flex-row-reverse' : ''} ${seguido ? 'mt-0.5' : 'mt-3'}`}>
+                  {mio ? null : seguido ? (
+                    <span className="size-7 shrink-0" />
+                  ) : (
+                    <Avatar nombre={autor?.nombre ?? 'Usuario'} foto={autor?.foto} className="size-7 text-[10px]" />
+                  )}
+                  <div className={`flex flex-col min-w-0 max-w-[80%] ${mio ? 'items-end' : 'items-start'}`}>
+                    {!seguido && !mio && (
+                      <span className="text-xs text-base-content/60 mb-0.5 px-1">{autor?.nombre ?? 'Antiguo miembro'}</span>
+                    )}
+                    <div className={`flex items-center gap-1 ${mio ? 'flex-row-reverse' : ''}`}>
+                      <p
+                        title={hora(m.fecha)}
+                        className={`rounded-2xl px-3 py-1.5 text-sm whitespace-pre-wrap break-words ${
+                          mio ? 'bg-primary text-primary-content' : 'bg-base-200'
+                        }`}
+                      >
+                        {m.texto}
+                      </p>
+                      {puedeBorrar && (
+                        <button
+                          className="btn btn-ghost btn-xs btn-square opacity-0 group-hover/msg:opacity-60 hover:!opacity-100 focus:opacity-100"
+                          onClick={() => quitar(m.id)}
+                          aria-label="Borrar mensaje"
+                          title="Borrar mensaje"
+                        >
+                          <IconoCerrar className="size-3" />
+                        </button>
+                      )}
+                    </div>
+                    {!mensajes[i + 1] || mensajes[i + 1].autorId !== m.autorId || mensajes[i + 1].fecha - m.fecha >= SEGUIDOS ? (
+                      <span className="text-[10px] text-base-content/40 mt-0.5 px-1">{hora(m.fecha)}</span>
+                    ) : null}
+                  </div>
+                </div>
+              </Fragment>
+            )
+          })
+        )}
+      </div>
+
+      {error && <p className="px-4 pb-1 text-xs text-error">{error}</p>}
+      <form onSubmit={mandar} className="flex items-end gap-2 p-3 border-t border-base-300 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <textarea
+          ref={caja}
+          rows={1}
+          value={texto}
+          maxLength={2000}
+          disabled={!disponible}
+          placeholder="Escribe un mensaje..."
+          onChange={(e) => {
+            setTexto(e.target.value)
+            e.target.style.height = 'auto'
+            e.target.style.height = `${Math.min(e.target.scrollHeight, 128)}px`
+          }}
+          onKeyDown={(e) => {
+            // Intro envía; Mayús + Intro hace un salto de línea
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              mandar()
+            }
+          }}
+          className="textarea flex-1 min-h-10 resize-none text-sm leading-snug py-2"
+        />
+        <button className="btn btn-primary btn-square" disabled={!texto.trim() || enviando || !disponible} aria-label="Enviar">
+          {enviando ? <span className="loading loading-spinner loading-xs" /> : <IconoFlecha className="size-4" />}
+        </button>
+      </form>
+    </aside>
+  )
+}
