@@ -41,6 +41,15 @@ returns trigger
 language plpgsql security definer set search_path = public
 as $$
 begin
+  -- Solo se crean cuentas desde la página Usuarios (Edge Function admin-usuarios, que pone
+  -- app_metadata.creado_por_owner). Un signUp con la clave pública no puede poner app_metadata,
+  -- así que se rechaza aunque esté activado "Allow new users to sign up" en Supabase.
+  -- Excepción: la primera cuenta de todas, si es la del owner.
+  if coalesce((new.raw_app_meta_data ->> 'creado_por_owner')::boolean, false) is not true
+     and not (lower(new.email) = 'hola@alonso.com' and not exists (select 1 from perfiles)) then
+    raise exception 'Registro desactivado: las cuentas las crea el owner';
+  end if;
+
   insert into perfiles (id, email, nombre, rol)
   values (
     new.id,

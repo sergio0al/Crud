@@ -47,6 +47,9 @@ Deno.serve(async (req) => {
       password,
       email_confirm: true,
       user_metadata: { nombre },
+      // Marca que solo puede poner el servidor (app_metadata no se puede tocar desde signUp):
+      // el trigger crear_perfil rechaza cualquier cuenta nueva que no la tenga
+      app_metadata: { creado_por_owner: true },
     })
     if (error) {
       const yaExiste = /already|registered|exists/i.test(error.message)
