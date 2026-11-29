@@ -61,3 +61,6 @@ begin
     alter publication supabase_realtime add table public.mensajes;
   end if;
 end $$;
+
+-- Que la API vea la tabla nueva al momento (si no, puede tardar en aparecer)
+notify pgrst, 'reload schema';
