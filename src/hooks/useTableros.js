@@ -15,11 +15,14 @@ export function useTableros(usuarioId) {
   const [disponible, setDisponible] = useState(true) // false si aún no se ejecutó compartidos.sql
 
   const cargar = useCallback(async () => {
-    const [{ data, error }, { data: gente }] = await Promise.all([
-      supabase.from('tableros').select('id, nombre, creador, creado, tablero_miembros(user_id, rol)').order('creado'),
-      supabase.rpc('companeros'), // nombres de las personas de mis tablas
+    const leer = (columnas) => supabase.from('tableros').select(`${columnas}, tablero_miembros(user_id, rol)`).order('creado')
+    let [{ data, error }, { data: gente }] = await Promise.all([
+      leer('id, nombre, creador, creado, foto'),
+      supabase.rpc('companeros'), // nombres (y fotos) de las personas de mis tablas
     ])
-    const nombres = new Map((gente ?? []).map((g) => [g.id, g.nombre]))
+    // Si aún no existe la columna "foto" (fotos.sql sin ejecutar), se lee sin ella
+    if (error && /foto/.test(error.message)) ({ data, error } = await leer('id, nombre, creador, creado'))
+    const personas = new Map((gente ?? []).map((g) => [g.id, g]))
     if (error) {
       setDisponible(false)
       setTableros([])
@@ -30,10 +33,11 @@ export function useTableros(usuarioId) {
       data.map((t) => ({
         id: t.id,
         nombre: t.nombre,
+        foto: t.foto ?? null,
         miembros: t.tablero_miembros.length,
         // Personas de la tabla (para asignarles tareas)
         personas: t.tablero_miembros
-          .map((m) => ({ id: m.user_id, nombre: nombres.get(m.user_id) ?? 'Usuario' }))
+          .map((m) => ({ id: m.user_id, nombre: personas.get(m.user_id)?.nombre ?? 'Usuario', foto: personas.get(m.user_id)?.foto ?? null }))
           .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
         soyPropietario: t.tablero_miembros.some((m) => m.user_id === usuarioId && m.rol === 'propietario'),
       })),

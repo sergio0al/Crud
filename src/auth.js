@@ -39,7 +39,9 @@ export async function actualizarPerfil(id, campos) {
 // ---------- Gestión de usuarios (solo owner) ----------
 
 export async function listarUsuarios() {
-  const { data, error } = await supabase.from('perfiles').select('id, email, nombre, rol, creado').order('creado')
+  // Con foto; si aún no existe la columna (fotos.sql sin ejecutar), sin ella
+  let { data, error } = await supabase.from('perfiles').select('id, email, nombre, rol, creado, foto').order('creado')
+  if (error && /foto/.test(error.message)) ({ data, error } = await supabase.from('perfiles').select('id, email, nombre, rol, creado').order('creado'))
   if (error) throw new Error(error.message)
   return data
 }

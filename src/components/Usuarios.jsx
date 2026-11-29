@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { cambiarPassword, crearUsuario, eliminarUsuario, iniciales, listarUsuarios } from '../auth'
+import { cambiarPassword, crearUsuario, eliminarUsuario, listarUsuarios } from '../auth'
+import Avatar from './Avatar'
 import Modal from './Modal'
 
 const VACIO = { nombre: '', email: '', password: '' }
@@ -120,9 +121,7 @@ export default function Usuarios({ usuario }) {
           <ul className="divide-y divide-base-300">
             {usuarios.map((u) => (
               <li key={u.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                <span className="grid place-items-center size-9 shrink-0 rounded-full bg-primary text-primary-content text-xs font-medium">
-                  {iniciales(u.nombre)}
-                </span>
+                <Avatar nombre={u.nombre} foto={u.foto} className="size-9 text-xs" />
                 <div className="flex-1 min-w-40 leading-tight">
                   <p className="text-sm font-medium">
                     {u.nombre} {u.id === usuario.id && <span className="text-base-content/50 font-normal">(tú)</span>}

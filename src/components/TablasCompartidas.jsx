@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react'
-import { iniciales } from '../auth'
+import Avatar, { ElegirFoto } from './Avatar'
+import { guardarFotoTabla, subirFotoTabla } from '../fotos'
 import { colorAsignatura } from '../asignaturas'
 import Modal from './Modal'
 import { IconoCerrar, IconoPuntos, IconoUsuarios } from './Iconos'
 
 const cerrarMenu = () => document.activeElement?.blur()
 
-/** Cuadradito de color con la inicial de la tabla (cada tabla tiene siempre el mismo color) */
-export function IconoTabla({ nombre, className = 'size-[18px] text-[10px]' }) {
+/** Foto de la tabla o, si no tiene, cuadradito de color con su inicial (cada tabla tiene siempre el mismo color) */
+export function IconoTabla({ nombre, foto, className = 'size-[18px] text-[10px]' }) {
+  const [fallida, setFallida] = useState(null) // la foto que no cargó
+  if (foto && fallida !== foto)
+    return <img src={foto} alt={nombre} onError={() => setFallida(foto)} className={`shrink-0 rounded-md object-cover bg-base-200 ${className}`} />
   return (
     <span
       className={`grid place-items-center shrink-0 rounded-md font-bold text-white ${className}`}
@@ -22,7 +26,7 @@ export function IconoTabla({ nombre, className = 'size-[18px] text-[10px]' }) {
 export function CabeceraTabla({ tablero, onCompartir, onRenombrar, onEliminar, onSalir }) {
   return (
     <div className="flex flex-wrap items-center gap-3 px-4 md:px-8 pt-5">
-      <IconoTabla nombre={tablero.nombre} className="size-9 text-base rounded-lg" />
+      <IconoTabla nombre={tablero.nombre} foto={tablero.foto} className="size-9 text-base rounded-lg" />
       <div className="min-w-0 flex-1">
         <h2 className="text-base font-semibold truncate">{tablero.nombre}</h2>
         <p className="text-xs text-base-content/60">
@@ -102,6 +106,38 @@ export function ModalNombreTabla({ titulo, inicial = '', boton, onGuardar, onCer
   )
 }
 
+/** Foto de la tabla: solo la cambia el propietario */
+function FotoTabla({ tablero, onError }) {
+  const [cargando, setCargando] = useState(false)
+  const cambiar = async (obtener) => {
+    onError('')
+    setCargando(true)
+    try {
+      await guardarFotoTabla(tablero.id, await obtener())
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setCargando(false)
+    }
+  }
+  return (
+    <div className="flex items-center gap-3">
+      <IconoTabla nombre={tablero.nombre} foto={tablero.foto} className="size-12 text-xl rounded-lg" />
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium">Foto de la tabla</p>
+        <p className="text-xs text-base-content/50">La ven todos los miembros en el menú.</p>
+      </div>
+      <ElegirFoto className="btn btn-sm" disabled={cargando} onElegir={(archivo) => cambiar(() => subirFotoTabla(tablero.id, archivo))}>
+        {cargando && <span className="loading loading-spinner loading-xs" />}
+        {tablero.foto ? 'Cambiar' : 'Subir foto'}
+      </ElegirFoto>
+      {tablero.foto && (
+        <button className="btn btn-sm btn-ghost" disabled={cargando} onClick={() => cambiar(async () => null)}>Quitar</button>
+      )}
+    </div>
+  )
+}
+
 /** Miembros de la tabla: el propietario añade por correo y puede quitar a otros */
 export function ModalCompartir({ tablero, usuarioId, api, onCerrar }) {
   const [miembros, setMiembros] = useState(null)
@@ -149,7 +185,7 @@ export function ModalCompartir({ tablero, usuarioId, api, onCerrar }) {
   return (
     <Modal ancho="max-w-lg" onCerrar={onCerrar}>
       <div className="flex items-center gap-3 px-6 pt-5 pb-4 border-b border-base-300">
-        <IconoTabla nombre={tablero.nombre} className="size-8 text-sm rounded-lg" />
+        <IconoTabla nombre={tablero.nombre} foto={tablero.foto} className="size-8 text-sm rounded-lg" />
         <div className="flex-1 min-w-0">
           <h3 className="text-base font-semibold truncate">{tablero.soyPropietario ? 'Compartir' : 'Miembros'} · {tablero.nombre}</h3>
           <p className="text-xs text-base-content/60">Todos los miembros ven y editan las tareas de esta tabla.</p>
@@ -160,6 +196,8 @@ export function ModalCompartir({ tablero, usuarioId, api, onCerrar }) {
       </div>
 
       <div className="p-6 space-y-5">
+        {tablero.soyPropietario && <FotoTabla tablero={tablero} onError={setError} />}
+
         {tablero.soyPropietario && (
           <form onSubmit={invitar} className="space-y-1.5">
             <label className="text-sm font-medium" htmlFor="correo-invitar">Añadir persona</label>
@@ -193,9 +231,7 @@ export function ModalCompartir({ tablero, usuarioId, api, onCerrar }) {
             <ul className="divide-y divide-base-300 rounded-lg border border-base-300">
               {miembros.map((m) => (
                 <li key={m.user_id} className="flex items-center gap-3 px-3 py-2.5">
-                  <span className="grid place-items-center size-8 shrink-0 rounded-full bg-primary text-primary-content text-xs font-medium">
-                    {iniciales(m.nombre) || '?'}
-                  </span>
+                  <Avatar nombre={m.nombre} foto={m.foto} className="size-8 text-xs" />
                   <div className="flex-1 min-w-0 leading-tight">
                     <p className="text-sm truncate">
                       {m.nombre}

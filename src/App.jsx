@@ -65,6 +65,7 @@ export default function App() {
 function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
   const {
     proyectos,
+    fotoDe,
     cambios,
     cargando,
     error,
@@ -237,6 +238,7 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
               )}
               <Tablero
                 key={vista}
+                fotoDe={fotoDe}
                 proyectos={delTablero}
                 busqueda={busqueda}
                 onBusqueda={setBusqueda}
@@ -307,6 +309,7 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
         <Modal ancho="max-w-6xl" clase="h-[90vh] max-h-[90vh] overflow-hidden" onCerrar={cerrarPanel}>
           <ProyectoPanel
             key={abierto?.id ?? 'nuevo'}
+            fotoDe={fotoDe}
             proyecto={abierto}
             estadoInicial={panel.estado}
             clave={abierto && clave(abierto)}

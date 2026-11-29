@@ -45,6 +45,7 @@ export function useProyectos(perfil) {
   const [error, setError] = useState('')
   const actuales = useRef(proyectos)
   const nombres = useRef(new Map([[usuario.id, usuario.nombre]]))
+  const fotos = useRef(new Map()) // id → foto de las personas con las que comparto tablas
   useEffect(() => {
     actuales.current = proyectos
   }, [proyectos])
@@ -62,6 +63,7 @@ export function useProyectos(perfil) {
         .limit(200),
     ])
     nombres.current = new Map([...(gente ?? []).map((g) => [g.id, g.nombre]), [usuario.id, usuario.nombre]])
+    fotos.current = new Map((gente ?? []).filter((g) => g.foto).map((g) => [g.id, g.foto]))
     if (error) setError(`No se pudieron cargar los proyectos: ${error.message}`)
     else setProyectos(data.map((f) => desdeFila(f, nombres.current)))
     setCambios(
@@ -270,8 +272,13 @@ export function useProyectos(perfil) {
     setProyectos((ps) => [...ps]) // vuelve a pintar para ocultar el aviso
   }
 
+  // Foto de una persona (la mía siempre la del perfil, para que se vea al momento al cambiarla)
+  const miFoto = perfil.foto ?? null
+  const fotoDe = useCallback((id) => (id === usuario.id ? miFoto : (fotos.current.get(id) ?? null)), [usuario.id, miFoto])
+
   return {
     proyectos,
+    fotoDe,
     cambios,
     cargando,
     error,

@@ -4,6 +4,14 @@
 
 export const NOVEDADES = [
   {
+    id: 26,
+    fecha: '2026-11-29',
+    tipo: 'nuevo',
+    titulo: 'Fotos de perfil y de las tablas compartidas',
+    texto:
+      'Sube tu foto en Configuración → Perfil: se verá en el menú, en tus comentarios, en las tareas que te asignan y en los miembros de las tablas. El propietario de una tabla compartida también puede ponerle foto desde Compartir.',
+  },
+  {
     id: 25,
     fecha: '2026-11-28',
     tipo: 'mejora',

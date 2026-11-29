@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ESTADOS, PRIORIDADES, findOption, migrarEstado } from '../constants'
-import { iniciales } from '../auth'
+import AvatarFoto from './Avatar'
 import Markdown from './Markdown'
 import Desarrollo from './Desarrollo'
 import { IconoCerrar, IconoEnlace, IconoGithub, IconoMas, IconoPrioridad, IconoPuntos, IconoTarea } from './Iconos'
@@ -41,6 +41,7 @@ export default function ProyectoPanel({
   clave,
   usuario,
   asignaturas = [],
+  fotoDe = () => null, // id de usuario → su foto de perfil (o null)
   personas, // miembros de la tabla compartida (solo si la tarea es de una); permite asignarla
   classroomConectado,
   githubConectado,
@@ -133,6 +134,7 @@ export default function ProyectoPanel({
               <Comentarios
                 comentarios={proyecto.comentarios ?? []}
                 usuario={usuario}
+                fotoDe={fotoDe}
                 onComentar={onComentar}
                 onBorrar={onBorrarComentario}
               />
@@ -190,7 +192,8 @@ export default function ProyectoPanel({
                   <Fila etiqueta="Asignado a">
                     <label className="flex items-center gap-2 -ml-2 px-2 py-1 rounded-md hover:bg-base-200 cursor-pointer">
                       {datos.asignado ? (
-                        <Avatar nombre={personas.find((x) => x.id === datos.asignado)?.nombre ?? datos.asignadoNombre} pequeno />
+                        <Avatar nombre={personas.find((x) => x.id === datos.asignado)?.nombre ?? datos.asignadoNombre}
+                          foto={personas.find((x) => x.id === datos.asignado)?.foto ?? fotoDe(datos.asignado)} pequeno />
                       ) : (
                         <span className="grid place-items-center size-6 rounded-full border border-dashed border-base-content/30 text-base-content/40 text-xs shrink-0">?</span>
                       )}
@@ -222,7 +225,7 @@ export default function ProyectoPanel({
                       </>
                     ) : (
                       <>
-                        <Avatar nombre={datos.autorNombre ?? usuario.nombre} pequeno />
+                        <Avatar nombre={datos.autorNombre ?? usuario.nombre} foto={fotoDe(datos.user_id ?? usuario.id)} pequeno />
                         {datos.autorNombre ?? usuario.nombre}
                       </>
                     )}
@@ -720,7 +723,7 @@ function SelectorEstado({ estado, onCambiar }) {
   )
 }
 
-function Comentarios({ comentarios, usuario, onComentar, onBorrar }) {
+function Comentarios({ comentarios, usuario, fotoDe, onComentar, onBorrar }) {
   const [texto, setTexto] = useState('')
   const enviar = (e) => {
     e.preventDefault()
@@ -732,7 +735,7 @@ function Comentarios({ comentarios, usuario, onComentar, onBorrar }) {
   return (
     <div>
       <form onSubmit={enviar} className="flex gap-3 items-start mb-6">
-        <Avatar nombre={usuario.nombre} />
+        <Avatar nombre={usuario.nombre} foto={usuario.foto} />
         <div className="flex-1 rounded-lg border border-base-300 focus-within:border-info transition">
           <textarea
             className="w-full resize-none bg-transparent px-3 pt-2.5 text-sm outline-none"
@@ -754,7 +757,7 @@ function Comentarios({ comentarios, usuario, onComentar, onBorrar }) {
       <ul className="space-y-5">
         {[...comentarios].reverse().map((c) => (
           <li key={c.id} className="flex gap-3">
-            <Avatar nombre={c.autorNombre} />
+            <Avatar nombre={c.autorNombre} foto={fotoDe(c.autorId)} />
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline gap-2 text-sm">
                 <span className="font-medium">{c.autorNombre}</span>
@@ -804,16 +807,8 @@ function Flecha({ abierta, className = 'size-4' }) {
   )
 }
 
-function Avatar({ nombre = '', pequeno }) {
-  return (
-    <span
-      className={`grid place-items-center shrink-0 rounded-full bg-primary text-primary-content font-medium ${
-        pequeno ? 'size-6 text-[10px]' : 'size-8 text-xs'
-      }`}
-    >
-      {iniciales(nombre) || '?'}
-    </span>
-  )
+function Avatar({ nombre = '', foto, pequeno }) {
+  return <AvatarFoto nombre={nombre} foto={foto} className={pequeno ? 'size-6 text-[10px]' : 'size-8 text-xs'} />
 }
 
 

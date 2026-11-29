@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { iniciales } from '../auth'
+import Avatar from './Avatar'
 import { IconoAjustes, IconoBuscar, IconoCasa, IconoMas, IconoNovedades, IconoSalir, IconoTablero, IconoUsuarios } from './Iconos'
 import { IconoTabla } from './TablasCompartidas'
 
@@ -23,9 +23,7 @@ export default function BarraMovil({ vista, onVista, onNuevo, onBuscar, usuario,
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3 px-3 py-2.5 border-b border-base-300 mb-1">
-              <span className="grid place-items-center size-9 rounded-full bg-base-200 text-sm font-medium">
-                {iniciales(usuario.nombre)}
-              </span>
+              <Avatar nombre={usuario.nombre} foto={usuario.foto} className="size-9 text-sm" />
               <div className="min-w-0 leading-tight">
                 <p className="text-sm font-medium truncate">{usuario.nombre}</p>
                 <p className="text-xs text-base-content/60 truncate">{usuario.email}</p>
@@ -42,7 +40,7 @@ export default function BarraMovil({ vista, onVista, onNuevo, onBuscar, usuario,
                       vista === `t:${t.id}` ? 'bg-base-200 font-medium' : ''
                     }`}
                   >
-                    <IconoTabla nombre={t.nombre} className="size-5 text-[10px]" />
+                    <IconoTabla nombre={t.nombre} foto={t.foto} className="size-5 text-[10px]" />
                     <span className="flex-1 truncate">{t.nombre}</span>
                     <span className="text-xs text-base-content/50">{conteos[t.id] ?? 0}</span>
                   </button>
@@ -76,8 +74,8 @@ export default function BarraMovil({ vista, onVista, onNuevo, onBuscar, usuario,
           }`}
         >
           {(cuentaAbierta || enTabla || vista === 'configuracion' || vista === 'usuarios' || vista === 'novedades') && <span className="absolute top-0 inset-x-0 h-0.5 bg-base-content" />}
-          <span className="relative grid place-items-center size-5 rounded-full bg-base-200 text-[9px] font-semibold">
-            {iniciales(usuario.nombre)}
+          <span className="relative">
+            <Avatar nombre={usuario.nombre} foto={usuario.foto} className="size-5 text-[9px]" />
             {integraciones.some((i) => i.estadoTexto === 'error') && <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-error" />}
           </span>
           Cuenta

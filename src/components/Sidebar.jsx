@@ -1,4 +1,4 @@
-import { iniciales } from '../auth'
+import Avatar from './Avatar'
 import { IconoAjustes, IconoCasa, IconoLogo, IconoMas, IconoNovedades, IconoSalir, IconoTablero, IconoUsuarios } from './Iconos'
 import { IconoTabla } from './TablasCompartidas'
 
@@ -79,7 +79,7 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
                         activo ? 'bg-base-200 font-medium' : 'text-base-content/80 hover:bg-base-200/60'
                       }`}
                     >
-                      <IconoTabla nombre={t.nombre} />
+                      <IconoTabla nombre={t.nombre} foto={t.foto} />
                       <span className="flex-1 min-w-0 truncate text-left">{t.nombre}</span>
                       <span className="flex items-center gap-1 text-xs text-base-content/50" title={`${t.miembros} miembros`}>
                         {conteos[t.id] ?? 0}
@@ -144,9 +144,7 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
       </nav>
 
       <div className="border-t border-base-300 p-3 md:px-4 flex items-center gap-3">
-        <div className="grid place-items-center size-9 shrink-0 rounded-full bg-base-200 text-sm font-medium">
-          {iniciales(usuario.nombre)}
-        </div>
+        <Avatar nombre={usuario.nombre} foto={usuario.foto} className="size-9 text-sm" />
         <div className="hidden md:block flex-1 min-w-0 leading-tight">
           <p className="text-sm truncate">{usuario.nombre}</p>
           <p className="text-xs text-base-content/60 truncate">{owner ? 'Owner' : usuario.email}</p>

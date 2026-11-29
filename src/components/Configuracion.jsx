@@ -4,6 +4,8 @@ import { actualizarPerfil } from '../auth'
 import { supabase } from '../supabase'
 import { PREFERENCIAS_INICIALES, TIPOS_NOTIFICACION } from '../notificaciones'
 import { IconoCheck, IconoPrioridad } from './Iconos'
+import Avatar, { ElegirFoto } from './Avatar'
+import { subirFotoPerfil } from '../fotos'
 
 const MODOS = [
   { value: 'claro', label: 'Claro' },
@@ -59,6 +61,15 @@ export default function Configuracion({ usuario, onActualizarUsuario, integracio
   return (
     <div className="p-4 md:p-8 max-w-4xl space-y-4">
       <div>
+        <h2 className="text-base font-semibold">Perfil</h2>
+        <p className="text-sm text-base-content/60">Tu foto se ve en el menú, en tus comentarios y en las tablas compartidas.</p>
+      </div>
+
+      <Tarjeta titulo="Foto de perfil" descripcion="Se recorta en cuadrado. JPG, PNG o WebP.">
+        <FotoPerfil usuario={usuario} onActualizarUsuario={onActualizarUsuario} />
+      </Tarjeta>
+
+      <div className="pt-4">
         <h2 className="text-base font-semibold">Apariencia</h2>
         <p className="text-sm text-base-content/60">Los cambios se aplican al momento y se guardan en tu cuenta.</p>
       </div>
@@ -220,6 +231,49 @@ export default function Configuracion({ usuario, onActualizarUsuario, integracio
           Restablecer tema
         </button>
       </div>
+    </div>
+  )
+}
+
+function FotoPerfil({ usuario, onActualizarUsuario }) {
+  const [estado, setEstado] = useState({ cargando: false, error: '' })
+
+  const guardar = async (foto) => {
+    await actualizarPerfil(usuario.id, { foto })
+    onActualizarUsuario({ foto })
+  }
+  const elegir = async (archivo) => {
+    setEstado({ cargando: true, error: '' })
+    try {
+      await guardar(await subirFotoPerfil(usuario.id, archivo))
+      setEstado({ cargando: false, error: '' })
+    } catch (err) {
+      setEstado({ cargando: false, error: err.message })
+    }
+  }
+  const quitar = async () => {
+    setEstado({ cargando: true, error: '' })
+    try {
+      await guardar(null)
+      setEstado({ cargando: false, error: '' })
+    } catch (err) {
+      setEstado({ cargando: false, error: err.message })
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <Avatar nombre={usuario.nombre} foto={usuario.foto} className="size-16 text-xl" />
+      <div className="flex flex-wrap gap-2">
+        <ElegirFoto onElegir={elegir} disabled={estado.cargando}>
+          {estado.cargando && <span className="loading loading-spinner loading-xs" />}
+          {usuario.foto ? 'Cambiar foto' : 'Subir foto'}
+        </ElegirFoto>
+        {usuario.foto && (
+          <button className="btn btn-sm btn-ghost" disabled={estado.cargando} onClick={quitar}>Quitar</button>
+        )}
+      </div>
+      {estado.error && <p className="w-full text-xs text-error">{estado.error}</p>}
     </div>
   )
 }

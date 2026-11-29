@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { iniciales } from '../auth'
+import Avatar from './Avatar'
 import { ESTADOS, PRIORIDADES } from '../constants'
 import { clave } from '../hooks/useProyectos'
 import { integracionDe } from '../integraciones'
@@ -44,7 +44,7 @@ const vistaPrevia = (texto) =>
     .replace(/[*`#]/g, '')
     .trim()
 
-export default function Tablero({ proyectos, busqueda, onBusqueda, buscadorMovil, onMover, onAbrir, onNuevo, onEditar, onBorrar }) {
+export default function Tablero({ proyectos, fotoDe = () => null, busqueda, onBusqueda, buscadorMovil, onMover, onAbrir, onNuevo, onEditar, onBorrar }) {
   const [filtroPrioridad, setFiltroPrioridad] = useState('todas')
   const [orden, setOrden] = useState('prioridad')
   // 'todas' | SIN_ASIGNATURA | nombre de la asignatura (se recuerda entre visitas)
@@ -421,11 +421,8 @@ export default function Tablero({ proyectos, busqueda, onBusqueda, buscadorMovil
                             <IconoPrioridad prioridad={p.prioridad} />
                           </span>
                           {p.asignado && (
-                            <span
-                              title={`Asignada a ${p.asignadoNombre}`}
-                              className="grid place-items-center size-5 rounded-full bg-primary text-primary-content text-[9px] font-medium"
-                            >
-                              {iniciales(p.asignadoNombre)}
+                            <span title={`Asignada a ${p.asignadoNombre}`}>
+                              <Avatar nombre={p.asignadoNombre} foto={fotoDe(p.asignado)} className="size-5 text-[9px]" />
                             </span>
                           )}
                         </div>
