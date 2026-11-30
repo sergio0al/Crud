@@ -4,6 +4,8 @@ import { guardarFotoTabla, subirFotoTabla } from '../fotos'
 import { colorAsignatura } from '../asignaturas'
 import Modal from './Modal'
 import { IconoCerrar, IconoPuntos, IconoUsuarios } from './Iconos'
+import { InsigniaPro } from './Pro'
+import { LIMITES, esErrorPro, textoPro } from '../plan'
 
 const cerrarMenu = () => document.activeElement?.blur()
 
@@ -59,7 +61,7 @@ export function CabeceraTabla({ tablero, extra, onCompartir, onRenombrar, onElim
 }
 
 /** Crear una tabla nueva o cambiarle el nombre */
-export function ModalNombreTabla({ titulo, inicial = '', boton, onGuardar, onCerrar }) {
+export function ModalNombreTabla({ titulo, inicial = '', boton, onGuardar, onCerrar, onPro }) {
   const [nombre, setNombre] = useState(inicial)
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -72,6 +74,10 @@ export function ModalNombreTabla({ titulo, inicial = '', boton, onGuardar, onCer
       await onGuardar(nombre.trim())
       onCerrar()
     } catch (err) {
+      if (esErrorPro(err.message) && onPro) {
+        onCerrar()
+        return onPro(textoPro(err.message))
+      }
       setError(err.message)
       setGuardando(false)
     }
@@ -108,7 +114,7 @@ export function ModalNombreTabla({ titulo, inicial = '', boton, onGuardar, onCer
 }
 
 /** Foto de la tabla: solo la cambia el propietario */
-function FotoTabla({ tablero, onError }) {
+function FotoTabla({ tablero, onError, esPro, onPro }) {
   const [cargando, setCargando] = useState(false)
   const cambiar = async (obtener) => {
     onError('')
@@ -116,7 +122,8 @@ function FotoTabla({ tablero, onError }) {
     try {
       await guardarFotoTabla(tablero.id, await obtener())
     } catch (err) {
-      onError(err.message)
+      if (esErrorPro(err.message)) onPro(textoPro(err.message))
+      else onError(err.message)
     } finally {
       setCargando(false)
     }
@@ -125,13 +132,17 @@ function FotoTabla({ tablero, onError }) {
     <div className="flex items-center gap-3">
       <IconoTabla nombre={tablero.nombre} foto={tablero.foto} className="size-12 text-xl rounded-lg" />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium">Foto de la tabla</p>
+        <p className="text-sm font-medium flex items-center gap-1.5">Foto de la tabla {!esPro && <InsigniaPro />}</p>
         <p className="text-xs text-base-content/50">La ven todos los miembros en el menú.</p>
       </div>
+      {!esPro ? (
+        <button className="btn btn-sm" onClick={() => onPro('La foto de las tablas es del plan Pro.')}>Subir foto</button>
+      ) : (
       <ElegirFoto className="btn btn-sm" disabled={cargando} onElegir={(archivo) => cambiar(() => subirFotoTabla(tablero.id, archivo))}>
         {cargando && <span className="loading loading-spinner loading-xs" />}
         {tablero.foto ? 'Cambiar' : 'Subir foto'}
       </ElegirFoto>
+      )}
       {tablero.foto && (
         <button className="btn btn-sm btn-ghost" disabled={cargando} onClick={() => cambiar(async () => null)}>Quitar</button>
       )}
@@ -140,7 +151,7 @@ function FotoTabla({ tablero, onError }) {
 }
 
 /** Miembros de la tabla: el propietario añade por correo y puede quitar a otros */
-export function ModalCompartir({ tablero, usuarioId, api, onCerrar }) {
+export function ModalCompartir({ tablero, usuarioId, api, onCerrar, esPro = true, onPro }) {
   const [miembros, setMiembros] = useState(null)
   const [correo, setCorreo] = useState('')
   const [error, setError] = useState('')
@@ -162,11 +173,14 @@ export function ModalCompartir({ tablero, usuarioId, api, onCerrar }) {
     if (!correo.trim()) return
     setError('')
     setEnviando(true)
+    if (!esPro && miembros && miembros.length >= LIMITES.miembros)
+      return onPro(`Con el plan gratis una tabla puede tener hasta ${LIMITES.miembros} miembros. Hazte Pro para añadir a más personas.`)
     try {
       await api.invitar(tablero.id, correo)
       setCorreo('')
       await cargar()
     } catch (err) {
+      if (esErrorPro(err.message)) return onPro(textoPro(err.message))
       setError(err.message)
     } finally {
       setEnviando(false)
@@ -197,7 +211,7 @@ export function ModalCompartir({ tablero, usuarioId, api, onCerrar }) {
       </div>
 
       <div className="p-6 space-y-5">
-        {tablero.soyPropietario && <FotoTabla tablero={tablero} onError={setError} />}
+        {tablero.soyPropietario && <FotoTabla tablero={tablero} onError={setError} esPro={esPro} onPro={onPro} />}
 
         {tablero.soyPropietario && (
           <form onSubmit={invitar} className="space-y-1.5">
@@ -216,7 +230,10 @@ export function ModalCompartir({ tablero, usuarioId, api, onCerrar }) {
                 Añadir
               </button>
             </div>
-            <p className="text-xs text-base-content/50">Tiene que tener ya una cuenta en la app.</p>
+            <p className="text-xs text-base-content/50">
+              Tiene que tener ya una cuenta en la app.
+              {!esPro && miembros && ` Plan gratis: ${miembros.length} de ${LIMITES.miembros} miembros.`}
+            </p>
           </form>
         )}
 

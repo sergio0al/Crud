@@ -1,16 +1,27 @@
-# React + Vite
+# Sarflow
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Tablero de tareas y proyectos: tablero personal, tablas compartidas con chat en tiempo real, comentarios, avisos e integración con Google Classroom, Moodle y GitHub. Gratis, con un plan **Pro** opcional.
 
-Currently, two official plugins are available:
+Hecho con React + Vite + Tailwind/daisyUI, y Supabase (base de datos, usuarios, almacenamiento y Edge Functions). Los pagos van con Stripe.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Desarrollo
 
-## React Compiler
+```powershell
+npm install
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```powershell
+Copy-Item .env.example .env.local
+```
 
-## Expanding the Oxlint configuration
+Rellena `.env.local` con los datos de tu proyecto de Supabase y arranca:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+```powershell
+npm run dev
+```
+
+## Publicar
+
+Todo el proceso (Supabase, Stripe, Vercel y lo legal) está en **[PUBLICAR.md](PUBLICAR.md)**.
+
+Otras guías: [CLASSROOM.md](CLASSROOM.md) (conectar Google Classroom).

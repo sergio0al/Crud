@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /$
+Allow: /aviso-legal
+Allow: /privacidad
+Allow: /terminos
+Allow: /cookies
+Disallow: /

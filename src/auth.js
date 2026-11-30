@@ -27,6 +27,40 @@ export async function iniciarSesion(email, password) {
   return cargarPerfil(data.user)
 }
 
+// ---------- Registro abierto y recuperación de contraseña (supabase/publicar.sql) ----------
+
+export const LONGITUD_MINIMA = 10
+
+/** Crea la cuenta. Con "Confirm email" activado, no hay sesión hasta confirmar el correo: devuelve null */
+export async function registrarse({ nombre, email, password }) {
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim().toLowerCase(),
+    password,
+    options: { data: { nombre: nombre.trim() }, emailRedirectTo: window.location.origin },
+  })
+  if (error) {
+    if (/password/i.test(error.message)) throw new Error(`La contraseña debe tener al menos ${LONGITUD_MINIMA} caracteres y no ser demasiado común`)
+    if (/rate|too many/i.test(error.message)) throw new Error('Demasiados intentos. Espera unos minutos y vuelve a probar.')
+    if (/signups? not allowed|disabled/i.test(error.message)) throw new Error('El registro está cerrado ahora mismo.')
+    throw new Error(error.message)
+  }
+  return data.session ? cargarPerfil(data.user) : null
+}
+
+/** Manda un correo con un enlace para poner una contraseña nueva */
+export async function recuperarPassword(email) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: window.location.origin })
+  if (error && /rate|too many/i.test(error.message)) throw new Error('Demasiados intentos. Espera unos minutos y vuelve a probar.')
+  // Cualquier otro error se calla: no se dice si el correo tiene cuenta o no
+}
+
+/** Cambia la contraseña del usuario con sesión (p. ej. al volver del enlace de recuperación) */
+export async function cambiarMiPassword(password) {
+  if (password.length < LONGITUD_MINIMA) throw new Error(`La contraseña debe tener al menos ${LONGITUD_MINIMA} caracteres`)
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) throw new Error(/same|different/i.test(error.message) ? 'La contraseña nueva tiene que ser distinta de la anterior' : error.message)
+}
+
 export async function cerrarSesion() {
   await supabase.auth.signOut()
 }

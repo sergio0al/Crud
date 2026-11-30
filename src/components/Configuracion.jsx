@@ -6,6 +6,7 @@ import { PREFERENCIAS_INICIALES, TIPOS_NOTIFICACION } from '../notificaciones'
 import { IconoCheck, IconoPrioridad } from './Iconos'
 import Avatar, { ElegirFoto } from './Avatar'
 import { subirFotoPerfil } from '../fotos'
+import { InsigniaPro, PlanActual } from './Pro'
 
 const MODOS = [
   { value: 'claro', label: 'Claro' },
@@ -19,7 +20,10 @@ const OPCIONES_ESQUINAS = [
   { value: 'redondas', label: 'Redondas', clase: 'rounded-2xl' },
 ]
 
-export default function Configuracion({ usuario, onActualizarUsuario, integraciones, onIntegracion }) {
+export default function Configuracion({ usuario, onActualizarUsuario, integraciones, onIntegracion, plan, onPro }) {
+  // Color principal y esquinas: solo Pro (volver a lo de serie siempre se puede)
+  const soloPro = (motivo, accion) => (valorDeSerie) => (plan?.esPro || valorDeSerie ? accion() : onPro(motivo))
+  const titPro = (texto) => (plan?.esPro ? texto : <span className="flex items-center gap-1.5">{texto} <InsigniaPro /></span>)
   const [tema, setTema] = useState(cargarTema)
   const [hex, setHex] = useState(tema.color ?? '')
 
@@ -54,14 +58,31 @@ export default function Configuracion({ usuario, onActualizarUsuario, integracio
     } else setPrueba({ estado: 'ok', texto: `Enviado a ${data.email}. Mira también en spam.` })
   }
 
-  const elegirColor = (color) => {
-    setHex(color ?? '')
-    cambiar({ color })
-  }
+  const elegirColor = (color) =>
+    soloPro('Los colores personalizados son del plan Pro.', () => {
+      setHex(color ?? '')
+      cambiar({ color })
+    })(color === null)
+  const elegirEsquinas = (esquinas) =>
+    soloPro('Cambiar las esquinas es del plan Pro.', () => cambiar({ esquinas }))(esquinas === TEMA_INICIAL.esquinas)
+  // Lo que se ve: sin Pro, lo de serie (aunque haya algo guardado de cuando era Pro)
+  const temaVisto = plan?.esPro ? tema : { ...tema, color: null, esquinas: TEMA_INICIAL.esquinas }
 
   return (
     <div className="p-4 md:p-8 max-w-4xl space-y-4">
-      <div>
+      {plan && (
+        <>
+          <div>
+            <h2 className="text-base font-semibold">Tu plan</h2>
+            <p className="text-sm text-base-content/60">Gratis para siempre, o Pro para tablas sin límite y más.</p>
+          </div>
+          <Tarjeta titulo="Plan" descripcion="El pago lo gestiona Stripe: Sarflow no ve ni guarda los datos de tu tarjeta.">
+            <PlanActual plan={plan} onMejorar={() => onPro()} />
+          </Tarjeta>
+        </>
+      )}
+
+      <div className={plan ? 'pt-4' : ''}>
         <h2 className="text-base font-semibold">Perfil</h2>
         <p className="text-sm text-base-content/60">Tu foto se ve en el menú, en tus comentarios y en las tablas compartidas.</p>
       </div>
@@ -89,11 +110,11 @@ export default function Configuracion({ usuario, onActualizarUsuario, integracio
         </div>
       </Tarjeta>
 
-      <Tarjeta titulo="Color principal" descripcion="Botones, avatares, elementos activos y resaltados.">
+      <Tarjeta titulo={titPro('Color principal')} descripcion="Botones, avatares, elementos activos y resaltados.">
         <div className="flex flex-wrap gap-2.5">
           <Muestra
             titulo="Por defecto"
-            activa={!tema.color}
+            activa={!temaVisto.color}
             onClick={() => elegirColor(null)}
             estilo={{ background: 'conic-gradient(var(--color-base-300) 0 50%, var(--color-base-content) 0 100%)' }}
           />
@@ -101,7 +122,7 @@ export default function Configuracion({ usuario, onActualizarUsuario, integracio
             <Muestra
               key={c.valor}
               titulo={c.nombre}
-              activa={tema.color?.toLowerCase() === c.valor}
+              activa={temaVisto.color?.toLowerCase() === c.valor}
               onClick={() => elegirColor(c.valor)}
               estilo={{ background: c.valor }}
             />
@@ -113,7 +134,13 @@ export default function Configuracion({ usuario, onActualizarUsuario, integracio
             <input
               type="color"
               className="size-9 cursor-pointer rounded-field border border-base-300 bg-transparent p-0.5"
-              value={esHex(tema.color ?? '') ? tema.color : '#1f3d2b'}
+              value={esHex(temaVisto.color ?? '') ? temaVisto.color : '#1f3d2b'}
+              onClick={(e) => {
+                if (!plan?.esPro) {
+                  e.preventDefault()
+                  onPro('Los colores personalizados son del plan Pro.')
+                }
+              }}
               onChange={(e) => elegirColor(e.target.value)}
             />
             Personalizado
@@ -121,8 +148,10 @@ export default function Configuracion({ usuario, onActualizarUsuario, integracio
           <label className="input input-sm w-36 font-mono">
             <span className="text-base-content/50">HEX</span>
             <input
-              value={hex}
+              value={plan?.esPro ? hex : ''}
               placeholder="#1f3d2b"
+              readOnly={!plan?.esPro}
+              onFocus={() => !plan?.esPro && onPro('Los colores personalizados son del plan Pro.')}
               maxLength={7}
               onChange={(e) => {
                 const v = e.target.value.startsWith('#') ? e.target.value : `#${e.target.value}`
@@ -134,14 +163,14 @@ export default function Configuracion({ usuario, onActualizarUsuario, integracio
         </div>
       </Tarjeta>
 
-      <Tarjeta titulo="Esquinas" descripcion="Lo redondeados que se ven botones, tarjetas y ventanas.">
+      <Tarjeta titulo={titPro('Esquinas')} descripcion="Lo redondeados que se ven botones, tarjetas y ventanas.">
         <div className="flex flex-wrap gap-3">
           {OPCIONES_ESQUINAS.map((o) => (
             <button
               key={o.value}
-              onClick={() => cambiar({ esquinas: o.value })}
+              onClick={() => elegirEsquinas(o.value)}
               className={`flex flex-col items-center gap-2 px-4 py-3 rounded-box border text-sm transition ${
-                tema.esquinas === o.value ? 'border-primary bg-primary/5 font-medium' : 'border-base-300 hover:bg-base-200/60'
+                temaVisto.esquinas === o.value ? 'border-primary bg-primary/5 font-medium' : 'border-base-300 hover:bg-base-200/60'
               }`}
             >
               <span className={`block w-12 h-8 border-2 border-base-content/40 ${o.clase}`} />

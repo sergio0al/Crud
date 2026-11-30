@@ -4,6 +4,14 @@
 
 export const NOVEDADES = [
   {
+    id: 29,
+    fecha: '2026-11-30',
+    tipo: 'nuevo',
+    titulo: 'Sarflow Pro',
+    texto:
+      'Ya puedes crear tu cuenta tú mismo y hay un plan Pro de 2,99 € al mes (o 29,99 € al año): tablas compartidas y miembros sin límite, foto en las tablas y temas a tu gusto. Todo lo demás sigue gratis. Lo encontrarás en Configuración → Plan.',
+  },
+  {
     id: 28,
     fecha: '2026-11-29',
     tipo: 'mejora',

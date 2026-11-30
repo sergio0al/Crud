@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cerrarSesion, esOwner, usuarioActual } from './auth'
 import { clave, useProyectos } from './hooks/useProyectos'
-import Login from './components/Login'
+import Login, { ModalNuevaPassword } from './components/Login'
+import Legal from './components/Legal'
+import { RUTAS_LEGALES } from './legal'
+import { ModalPro } from './components/Pro'
+import { LIMITES, usePlan } from './plan'
 import Sidebar from './components/Sidebar'
 import BarraMovil from './components/BarraMovil'
 import Resumen from './components/Resumen'
@@ -17,7 +21,7 @@ import IntegracionConfig from './components/IntegracionConfig'
 import { useIntegracion } from './hooks/useIntegracion'
 import { IconoBuscar, IconoMas } from './components/Iconos'
 import { supabase } from './supabase'
-import { aplicarTema } from './tema'
+import { aplicarTema, permitirTemaPro } from './tema'
 import { listarAsignaturas } from './asignaturas'
 import { useTableros } from './hooks/useTableros'
 import ChatDeTabla, { AvisosChat } from './components/Chat'
@@ -25,13 +29,29 @@ import { useAvisosChat } from './hooks/useAvisosChat'
 import { CabeceraTabla, ModalCompartir, ModalConfirmarTabla, ModalNombreTabla } from './components/TablasCompartidas'
 
 export default function App() {
+  // Páginas legales: se ven sin iniciar sesión
+  const rutaLegal = RUTAS_LEGALES[window.location.pathname] ? window.location.pathname : null
+  return rutaLegal ? <Legal ruta={rutaLegal} /> : <AppConSesion />
+}
+
+function AppConSesion() {
   const [usuario, setUsuario] = useState(undefined) // undefined = comprobando sesión
+  const [recuperando, setRecuperando] = useState(false) // volvió del enlace "recuperar contraseña"
+  const idActual = useRef(null)
+  useEffect(() => {
+    idActual.current = usuario?.id ?? null
+  }, [usuario])
 
   useEffect(() => {
     usuarioActual().then(setUsuario)
-    // Si la sesión caduca o se cierra en otra pestaña, volver al login
-    const { data } = supabase.auth.onAuthStateChange((evento) => {
+    const { data } = supabase.auth.onAuthStateChange((evento, sesion) => {
+      // Si la sesión caduca o se cierra en otra pestaña, volver al login
       if (evento === 'SIGNED_OUT') setUsuario(null)
+      if (evento === 'PASSWORD_RECOVERY') setRecuperando(true)
+      // La sesión se comparte entre pestañas: si en otra se entra con otra cuenta,
+      // esta pestaña pasa a esa cuenta (si no, enseñaría a una persona actuando como otra)
+      if (evento === 'SIGNED_IN' && sesion?.user && idActual.current && idActual.current !== sesion.user.id)
+        usuarioActual().then(setUsuario)
     })
     return () => data.subscription.unsubscribe()
   }, [])
@@ -52,17 +72,24 @@ export default function App() {
     )
   if (!usuario) return <Login onEntrar={setUsuario} />
   return (
-    <Escritorio
-      key={usuario.id}
-      usuario={usuario}
-      onActualizarUsuario={(campos) => setUsuario((u) => ({ ...u, ...campos }))}
-      onSalir={async () => {
-        await cerrarSesion()
-        setUsuario(null)
-      }}
-    />
+    <>
+      <Escritorio
+        key={usuario.id}
+        usuario={usuario}
+        onActualizarUsuario={(campos) => setUsuario((u) => ({ ...u, ...campos }))}
+        onSalir={async () => {
+          await cerrarSesion()
+          setUsuario(null)
+        }}
+      />
+      {recuperando && <ModalNuevaPassword onCerrar={() => setRecuperando(false)} />}
+    </>
   )
 }
+
+// Parámetros con los que se vuelve de Stripe (?pro=ok, ?vista=configuracion): se leen una vez y se quitan de la URL
+const parametrosIniciales = new URLSearchParams(window.location.search)
+if (parametrosIniciales.has('pro') || parametrosIniciales.has('vista')) window.history.replaceState(null, '', window.location.pathname)
 
 function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
   const {
@@ -86,7 +113,7 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
     descartarLocales,
   } = useProyectos(usuario)
   const [migrando, setMigrando] = useState(false)
-  const [vistaElegida, setVistaElegida] = useState('resumen')
+  const [vistaElegida, setVistaElegida] = useState(() => (parametrosIniciales.get('vista') === 'configuracion' ? 'configuracion' : 'resumen'))
   // Novedades: la última que ha visto el usuario (para el punto del menú y marcar las que no había visto)
   const [novedadVista, setNovedadVista] = useState(() => leerNovedadVista(usuario.id))
   const [vistaAntes, setVistaAntes] = useState(novedadVista)
@@ -103,6 +130,29 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
   const owner = esOwner(usuario)
   // Tablas compartidas: la vista 't:<id>' muestra el tablero de esa tabla
   const tablas = useTableros(usuario.id)
+
+  // Plan gratis / Pro
+  const plan = usePlan(usuario)
+  const [modalPro, setModalPro] = useState(null) // null | { motivo }
+  const abrirPro = (motivo) => setModalPro({ motivo: motivo ?? '' })
+  useEffect(() => {
+    if (!plan.cargando) permitirTemaPro(plan.esPro)
+  }, [plan.cargando, plan.esPro])
+  // Vuelta de Stripe tras pagar: el aviso de Stripe puede tardar unos segundos en llegar
+  const [vueltaPago, setVueltaPago] = useState(() => (parametrosIniciales.get('pro') === 'ok' ? 'esperando' : null))
+  useEffect(() => {
+    if (vueltaPago === 'esperando' && plan.pagando) setVueltaPago('ok')
+  }, [vueltaPago, plan.pagando])
+  useEffect(() => {
+    if (vueltaPago !== 'ok') return
+    const t = setTimeout(() => setVueltaPago(null), 8000)
+    return () => clearTimeout(t)
+  }, [vueltaPago])
+  const propias = tablas.tableros.filter((t) => t.soyPropietario).length
+  const nuevaTabla = () =>
+    !plan.esPro && propias >= LIMITES.tablas
+      ? abrirPro(`Con el plan gratis puedes tener ${LIMITES.tablas} tabla compartida propia. Hazte Pro para crear todas las que quieras.`)
+      : setModalTabla({ tipo: 'nueva' })
   const [modalTabla, setModalTabla] = useState(null) // null | { tipo: 'nueva' | 'renombrar' | 'compartir' | 'eliminar' | 'salir', tablero? }
   const tableroActual = vistaElegida.startsWith('t:') ? tablas.tableros.find((t) => `t:${t.id}` === vistaElegida) : null
   const vista =
@@ -173,7 +223,7 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
         owner={owner}
         tablas={tablas}
         conteos={conteos}
-        onNuevaTabla={() => setModalTabla({ tipo: 'nueva' })}
+        onNuevaTabla={nuevaTabla}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
@@ -243,7 +293,7 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
           ) : vista === 'novedades' ? (
             <Novedades vistaAntes={vistaAntes} />
           ) : vista === 'configuracion' ? (
-            <Configuracion usuario={usuario} onActualizarUsuario={onActualizarUsuario} integraciones={integraciones} onIntegracion={setConfigIntegracion} />
+            <Configuracion usuario={usuario} onActualizarUsuario={onActualizarUsuario} integraciones={integraciones} onIntegracion={setConfigIntegracion} plan={plan} onPro={abrirPro} />
           ) : vista === 'resumen' ? (
             <Resumen proyectos={personales} todos={proyectos} cambios={cambios} tableros={tablas.tableros} usuarioId={usuario.id} preferencias={preferenciasDe(usuario)} onAbrir={(id) => setPanel({ id })} onIrTablero={() => setVista('tablero')} onConfigurar={() => setVista('configuracion')} />
           ) : (
@@ -296,7 +346,7 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
         owner={owner}
         tablas={tablas}
         conteos={conteos}
-        onNuevaTabla={() => setModalTabla({ tipo: 'nueva' })}
+        onNuevaTabla={nuevaTabla}
       />
 
       {(modalTabla?.tipo === 'nueva' || modalTabla?.tipo === 'renombrar') && (
@@ -309,6 +359,7 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
             const id = await tablas.crear(nombre)
             setVista(`t:${id}`)
           }}
+          onPro={abrirPro}
           onCerrar={() => setModalTabla(null)}
         />
       )}
@@ -317,6 +368,8 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
           tablero={tablas.tableros.find((t) => t.id === modalTabla.tablero.id) ?? modalTabla.tablero}
           usuarioId={usuario.id}
           api={tablas}
+          esPro={plan.esPro}
+          onPro={abrirPro}
           onCerrar={() => setModalTabla(null)}
         />
       )}
@@ -367,6 +420,23 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
             onCerrar={() => setConfigIntegracion(null)}
           />
         </Modal>
+      )}
+
+      {modalPro && <ModalPro motivo={modalPro.motivo} plan={plan} onCerrar={() => setModalPro(null)} />}
+
+      {vueltaPago && (
+        <div className="toast toast-center md:toast-end bottom-20 md:bottom-4 z-[1000]">
+          <div role="status" className={`alert border-0 text-sm shadow-lg ${vueltaPago === 'ok' ? 'alert-success' : 'bg-neutral text-neutral-content'}`}>
+            {vueltaPago === 'ok' ? (
+              '¡Ya eres Pro! Gracias por apoyar Sarflow.'
+            ) : (
+              <>
+                <span className="loading loading-spinner loading-xs" /> Confirmando el pago…
+                <button className="btn btn-xs btn-ghost" onClick={() => setVueltaPago(null)}>Cerrar</button>
+              </>
+            )}
+          </div>
+        </div>
       )}
 
       <AvisosChat avisos={avisosChat} onAbrir={(a) => abrirChat(a.tablero.id)} onQuitar={quitarAvisoChat} />

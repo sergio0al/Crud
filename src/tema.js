@@ -48,10 +48,20 @@ export function colorContraste(hex) {
 
 export const esHex = (v) => /^#[0-9a-f]{6}$/i.test(v)
 
+// El color principal y las esquinas son del plan Pro: sin Pro se ve lo de serie
+// (aunque quede guardado un color de cuando sí lo era). Hasta saber el plan, se respeta lo guardado.
+let temaPro = true
+export function permitirTemaPro(valor) {
+  if (temaPro === valor) return
+  temaPro = valor
+  aplicarTema()
+}
+
 export function aplicarTema(tema = cargarTema()) {
   const raiz = document.documentElement
   const oscuro = tema.modo === 'oscuro' || (tema.modo === 'sistema' && oscuroSistema())
   raiz.dataset.theme = oscuro ? 'oscuro' : 'sobrio'
+  if (!temaPro) tema = { ...tema, color: null, esquinas: TEMA_INICIAL.esquinas }
 
   if (tema.color && esHex(tema.color)) {
     raiz.style.setProperty('--color-primary', tema.color)
