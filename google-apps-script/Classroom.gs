@@ -3,12 +3,12 @@
  * y los devuelve en JSON para que la app los convierta en proyectos.
  * También mira en Classroom qué tareas has entregado, para pasarlas a Hecho.
  *
- * Instrucciones completas en CLASSROOM.md (raíz del proyecto).
+ * Instrucciones: en Sarflow, Integraciones → Classroom → «¿Cómo lo conecto?».
  */
 
-// ⚠️ Cambia esta clave por una tuya: al menos 16 letras y números, sin espacios.
-// Con el valor de ejemplo o una clave más corta el script no responde.
-// La misma clave irá al final de la URL: ...?token=TU_CLAVE
+// Clave del script: si lo copiaste con el botón de Sarflow, ya es la tuya y no hay que tocarla.
+// Si no, pon una tuya (al menos 16 letras y números): con la de ejemplo o una más corta el script no responde.
+// La misma clave va al final de la URL: ...?token=TU_CLAVE (Sarflow la añade sola).
 const TOKEN = 'cambia-esta-clave';
 
 // Cuántos días hacia atrás buscar correos

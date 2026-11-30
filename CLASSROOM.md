@@ -3,6 +3,8 @@
 La app crea un proyecto en **Por hacer** por cada correo de Classroom de **"Nueva tarea"** que te llegue a Gmail.
 Para leer tu Gmail se usa un pequeño script de Google (gratis, se ejecuta en tu cuenta de Google).
 
+> **Lo más fácil:** en Sarflow, **Integraciones → Classroom → Copiar código**. El código ya lleva una clave tuya y, al pegar la URL, la app se la añade sola: puedes saltarte el paso 4 de abajo y el de añadir `?token=` a la URL.
+
 ## 1. Crear el script
 
 1. Entra en <https://script.google.com> con la cuenta de Gmail donde recibes los correos de Classroom.

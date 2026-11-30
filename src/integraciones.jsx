@@ -5,6 +5,28 @@
 import { supabase } from './supabase'
 import { comprobadorEntregadas } from './entregas'
 import { IconoClassroom, IconoGithub, IconoMoodle } from './components/Iconos'
+// El script de Classroom va dentro de la app (como texto) para que cualquier usuario pueda copiarlo
+import codigoClassroom from '../google-apps-script/Classroom.gs?raw'
+
+// ---------- Clave del script de Classroom ----------
+// La genera la app (cada navegador la suya) y la mete en el código que copia el usuario;
+// al pegar la URL del script se le añade sola. Se guarda en el navegador para que coincidan
+// aunque se cierre la ventana entre copiar el código y pegar la URL.
+const CLAVE_TOKEN = 'classroom_token'
+const LETRAS = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+export function tokenClassroom() {
+  let token = localStorage.getItem(CLAVE_TOKEN)
+  if (!token || !/^[a-zA-Z0-9]{24,}$/.test(token)) {
+    const azar = crypto.getRandomValues(new Uint8Array(32))
+    token = Array.from(azar, (n) => LETRAS[n % LETRAS.length]).join('')
+    localStorage.setItem(CLAVE_TOKEN, token)
+  }
+  return token
+}
+
+/** El script listo para pegar: con la clave de este navegador en vez de la de ejemplo */
+export const scriptClassroom = (token) => codigoClassroom.replace("const TOKEN = 'cambia-esta-clave';", `const TOKEN = '${token}';`)
 
 const diasHasta = (iso) => Math.ceil((new Date(iso + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000)
 const fechaLegible = (iso) =>
@@ -22,22 +44,28 @@ export const INTEGRACIONES = {
     color: 'bg-success/10 text-success', // etiqueta en tarjetas y panel
     descripcion: 'Cada correo de “Nueva tarea” se convierte en un proyecto en Por hacer.',
     etiquetaUrl: 'URL del script (aplicación web)',
-    placeholder: 'https://script.google.com/macros/s/.../exec?token=TU_CLAVE',
+    placeholder: 'https://script.google.com/macros/s/.../exec',
+    script: true, // la ventana enseña el código con "Copiar código"
+    // Si la URL no trae la clave, se le añade la de este navegador (la que va en el código copiado)
+    completarUrl: (url) => (!url || /[?&]token=/.test(url) ? url : `${url}${url.includes('?') ? '&' : '?'}token=${tokenClassroom()}`),
     validar: (url) =>
       !/^https:\/\/script\.google(usercontent)?\.com\//.test(url)
         ? 'La URL debe ser la de la aplicación web de Google Apps Script (https://script.google.com/...).'
         : !/[?&]token=/.test(url)
-          ? 'Falta el token al final de la URL: ...?token=TU_CLAVE'
-          : /[?&]token=cambia-esta-clave(&|$)/.test(url) || (url.match(/[?&]token=([^&#]*)/)?.[1].length ?? 0) < 16
-            ? 'El token debe ser tuyo y tener al menos 16 caracteres (cámbialo también en el script).'
-            : null,
+          ? 'Falta la clave al final de la URL.'
+          : !/\/exec(\?|$)/.test(url)
+            ? 'Copia la URL de la aplicación web: termina en /exec (no la del editor).'
+            : /[?&]token=cambia-esta-clave(&|$)/.test(url) || (url.match(/[?&]token=([^&#]*)/)?.[1].length ?? 0) < 16
+              ? 'La clave debe ser tuya y tener al menos 16 caracteres.'
+              : null,
     guia: [
-      'Abre script.google.com con la cuenta donde te llegan los correos de Classroom.',
-      'Crea un proyecto nuevo y pega el contenido de google-apps-script/Classroom.gs.',
-      'Cambia TOKEN por una clave tuya (al menos 16 letras y números, que no se pueda adivinar).',
-      'Ejecuta la función probar y acepta los permisos de Gmail.',
-      'Implementar → Nueva implementación → Aplicación web. Ejecutar como: Yo. Acceso: Cualquier usuario.',
-      'Copia la URL, añade ?token=TU_CLAVE al final y pégala aquí.',
+      'Pulsa “Copiar código” (arriba). Ya lleva tu clave dentro: no tienes que cambiar nada.',
+      'Abre script.google.com con la cuenta de Google donde te llegan los correos de Classroom y pulsa “Nuevo proyecto”.',
+      'Borra lo que haya en el editor, pega el código y guarda (Ctrl + S).',
+      'Arriba, elige la función “probar” y pulsa Ejecutar. Acepta los permisos (Configuración avanzada → Ir al proyecto → Permitir).',
+      'Implementar → Nueva implementación → engranaje → Aplicación web. Ejecutar como: Yo. Quién tiene acceso: Cualquier persona. Implementar.',
+      'Copia la URL de la aplicación web (termina en /exec), pégala aquí y pulsa Conectar.',
+      'Opcional, para que las tareas entregadas pasen solas a Hecho: en el editor, Servicios → + → Google Classroom API → Añadir, y vuelve a implementar.',
     ],
     aProyecto: (t) => ({
       titulo: t.titulo || 'Tarea de Classroom',

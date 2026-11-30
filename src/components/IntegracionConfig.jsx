@@ -1,5 +1,50 @@
 import { useState } from 'react'
 import { IconoCerrar } from './Iconos'
+import { scriptClassroom, tokenClassroom } from '../integraciones'
+
+/** Classroom: el código del script, ya con la clave de este navegador, listo para copiar */
+function CodigoScript() {
+  const [token] = useState(tokenClassroom)
+  const [copiado, setCopiado] = useState(false)
+  const [verCodigo, setVerCodigo] = useState(false)
+  const codigo = scriptClassroom(token)
+
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(codigo)
+    } catch {
+      // Sin permiso para el portapapeles: se enseña el código para copiarlo a mano
+      setVerCodigo(true)
+      return
+    }
+    setCopiado(true)
+    setTimeout(() => setCopiado(false), 2500)
+  }
+
+  return (
+    <div className="rounded-lg border border-base-300 bg-base-200/40 p-4 space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex-1 min-w-48">
+          <p className="font-medium">1. Copia el código del script</p>
+          <p className="text-xs text-base-content/60">Ya lleva tu clave dentro. Luego sigue los pasos de «¿Cómo lo conecto?».</p>
+        </div>
+        <button type="button" className={`btn btn-sm ${copiado ? 'btn-success' : 'btn-primary'}`} onClick={copiar}>
+          {copiado ? '¡Copiado!' : 'Copiar código'}
+        </button>
+      </div>
+      <button type="button" className="link link-hover text-xs text-base-content/60" onClick={() => setVerCodigo((v) => !v)}>
+        {verCodigo ? 'Ocultar el código' : 'Ver el código'}
+      </button>
+      {verCodigo && (
+        <textarea readOnly value={codigo} onFocus={(e) => e.target.select()} spellCheck={false}
+          className="textarea w-full h-48 font-mono text-[11px] leading-snug" aria-label="Código del script" />
+      )}
+      <p className="text-[11px] text-base-content/50">
+        Tu clave: <code className="select-all">{token}</code>. Al conectar se añade sola a la URL; si copiaste el código en otro dispositivo, pega la URL con <code>?token=</code> y la clave de ese código.
+      </p>
+    </div>
+  )
+}
 
 const formatear = (ms) =>
   new Date(ms).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -14,7 +59,7 @@ export default function IntegracionConfig({ integracion, onCerrar }) {
 
   const guardar = async (e) => {
     e.preventDefault()
-    const limpio = texto.trim()
+    const limpio = info.completarUrl ? info.completarUrl(texto.trim()) : texto.trim()
     const problema = info.validar(limpio)
     if (problema) return setAviso(problema)
     setAviso('')
@@ -73,9 +118,11 @@ export default function IntegracionConfig({ integracion, onCerrar }) {
           </div>
         )}
 
+        {info.script && <CodigoScript />}
+
         <form onSubmit={guardar} className="space-y-2">
           <label className="text-xs font-medium text-base-content/70" htmlFor={`url-${info.clave}`}>
-            {conectado ? `Cambiar: ${info.etiquetaUrl.toLowerCase()}` : info.etiquetaUrl}
+            {conectado ? `Cambiar: ${info.etiquetaUrl.toLowerCase()}` : info.script ? `2. Pega la ${info.etiquetaUrl}` : info.etiquetaUrl}
           </label>
           <input
             id={`url-${info.clave}`}
