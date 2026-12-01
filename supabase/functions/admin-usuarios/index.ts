@@ -1,6 +1,10 @@
-// Edge Function "admin-usuarios": solo el owner puede crear, eliminar o cambiar la contraseña de usuarios.
-// La clave de servicio (SUPABASE_SERVICE_ROLE_KEY) solo existe aquí, en el servidor de Supabase.
+// Edge Function "admin-usuarios": solo el owner puede crear, eliminar o cambiar la contraseña de usuarios,
+// ver quién es Pro y quitarle el Pro a alguien (cancela su suscripción en Stripe).
+// La clave de servicio (SUPABASE_SERVICE_ROLE_KEY) y la de Stripe solo existen aquí, en el servidor de Supabase.
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import Stripe from 'npm:stripe@17'
+
+const ACTIVOS = ['active', 'trialing', 'past_due']
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -70,6 +74,46 @@ Deno.serve(async (req) => {
     const { data: objetivo } = await admin.from('perfiles').select('rol').eq('id', cuerpo.id).single()
     if (objetivo?.rol === 'owner') return responder({ error: 'No se puede eliminar al owner' }, 400)
     const { error } = await admin.auth.admin.deleteUser(cuerpo.id) // borra también sus proyectos (cascade)
+    if (error) return responder({ error: error.message }, 400)
+    return responder({ ok: true })
+  }
+
+  // Quién tiene Pro de pago (cada usuario solo puede leer su propia suscripción, así que lo pide el owner aquí)
+  if (accion === 'planes') {
+    const { data, error } = await admin.from('suscripciones').select('user_id, estado, periodo, fin_periodo, cancela_al_final')
+    if (error) return responder({ error: error.message }, 400)
+    const ahora = Date.now() - 24 * 60 * 60 * 1000
+    const pro = (data ?? []).filter((s) => ACTIVOS.includes(s.estado) && (!s.fin_periodo || Date.parse(s.fin_periodo) > ahora))
+    return responder({ planes: pro })
+  }
+
+  // Quitar el Pro: cancela ya la suscripción en Stripe (sin reembolso) y lo apunta en la tabla
+  if (accion === 'quitar_pro') {
+    const { data: objetivo } = await admin.from('perfiles').select('rol').eq('id', cuerpo.id).single()
+    if (!objetivo) return responder({ error: 'No existe ese usuario' }, 404)
+    if (objetivo.rol === 'owner') return responder({ error: 'El owner siempre es Pro' }, 400)
+    const { data: sus } = await admin.from('suscripciones').select('stripe_subscription_id, estado').eq('user_id', cuerpo.id).maybeSingle()
+    if (!sus || !ACTIVOS.includes(sus.estado)) return responder({ error: 'Este usuario no tiene Pro' }, 400)
+
+    if (sus.stripe_subscription_id) {
+      const claveStripe = Deno.env.get('STRIPE_SECRET_KEY')
+      if (!claveStripe) return responder({ error: 'Los pagos no están configurados' }, 503)
+      const stripe = new Stripe(claveStripe, { httpClient: Stripe.createFetchHttpClient() })
+      try {
+        await stripe.subscriptions.cancel(sus.stripe_subscription_id)
+      } catch (err) {
+        // Si en Stripe ya no existe o ya estaba cancelada, se sigue y se apunta igual
+        const codigo = (err as { code?: string }).code
+        if (codigo !== 'resource_missing') {
+          console.error(err)
+          return responder({ error: 'No se pudo cancelar la suscripción en Stripe. Inténtalo de nuevo.' }, 502)
+        }
+      }
+    }
+    const { error } = await admin
+      .from('suscripciones')
+      .update({ estado: 'canceled', cancela_al_final: false, actualizado: new Date().toISOString() })
+      .eq('user_id', cuerpo.id)
     if (error) return responder({ error: error.message }, 400)
     return responder({ ok: true })
   }

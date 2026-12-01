@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
-import { cambiarPassword, crearUsuario, eliminarUsuario, listarUsuarios } from '../auth'
+import { cambiarPassword, crearUsuario, eliminarUsuario, listarPlanes, listarUsuarios, quitarPro } from '../auth'
 import Avatar from './Avatar'
 import Modal from './Modal'
+import { InsigniaPro } from './Pro'
+
+const fechaCorta = (iso) => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
 
 const VACIO = { nombre: '', email: '', password: '' }
 
@@ -20,11 +23,15 @@ export default function Usuarios({ usuario }) {
   const [ocupado, setOcupado] = useState(false)
   const [aBorrar, setABorrar] = useState(null)
   const [cambiandoClave, setCambiandoClave] = useState(null) // { usuario, password, error }
+  const [planes, setPlanes] = useState({}) // user_id → suscripción Pro activa
+  const [aQuitarPro, setAQuitarPro] = useState(null)
 
   const recargar = () =>
-    listarUsuarios()
-      .then(setUsuarios)
-      .catch((err) => setError(err.message))
+    Promise.all([
+      listarUsuarios().then(setUsuarios),
+      // Si el plan Pro aún no está montado en el servidor, la lista sale igual, sin las marcas de Pro
+      listarPlanes().then(setPlanes).catch(() => setPlanes({})),
+    ]).catch((err) => setError(err.message))
 
   useEffect(() => {
     recargar()
@@ -128,6 +135,15 @@ export default function Usuarios({ usuario }) {
                   </p>
                   <p className="text-xs text-base-content/60 truncate">{u.email}</p>
                 </div>
+                {planes[u.id] && u.rol !== 'owner' && (
+                  <span
+                    className="flex items-center gap-1.5 text-xs text-base-content/60"
+                    title={planes[u.id].fin_periodo ? `${planes[u.id].cancela_al_final ? 'Termina' : 'Se renueva'} el ${fechaCorta(planes[u.id].fin_periodo)}` : undefined}
+                  >
+                    <InsigniaPro />
+                    {planes[u.id].periodo === 'anual' ? 'anual' : 'mensual'}
+                  </span>
+                )}
                 <span className={`badge badge-sm ${u.rol === 'owner' ? 'badge-primary' : 'badge-ghost'}`}>
                   {u.rol === 'owner' ? 'Owner' : 'Usuario'}
                 </span>
@@ -135,6 +151,11 @@ export default function Usuarios({ usuario }) {
                   <button className="btn btn-xs btn-ghost" onClick={() => setCambiandoClave({ usuario: u, password: '', error: '' })}>
                     Cambiar contraseña
                   </button>
+                  {planes[u.id] && u.rol !== 'owner' && (
+                    <button className="btn btn-xs btn-ghost text-warning" onClick={() => setAQuitarPro(u)}>
+                      Quitar Pro
+                    </button>
+                  )}
                   {u.rol !== 'owner' && (
                     <button className="btn btn-xs btn-ghost text-error" onClick={() => setABorrar(u)}>
                       Eliminar
@@ -169,6 +190,33 @@ export default function Usuarios({ usuario }) {
               }}
             >
               Eliminar
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {aQuitarPro && (
+        <Modal ancho="max-w-md" onCerrar={() => setAQuitarPro(null)}>
+          <div className="p-6">
+            <h3 className="text-base font-semibold">Quitar Pro</h3>
+            <p className="mt-2 text-sm text-base-content/70">
+              ¿Quitarle el Pro a <strong className="text-base-content">{aQuitarPro.nombre}</strong> ({aQuitarPro.email})? Su
+              suscripción se <strong className="text-base-content">cancela ya en Stripe</strong>: no se le volverá a cobrar ni
+              se le devuelve lo que ya pagó. Vuelve al plan gratis, pero no pierde sus datos.
+            </p>
+          </div>
+          <div className="flex justify-end gap-2 px-6 py-4 border-t border-base-300 bg-base-200/50">
+            <button className="btn btn-sm btn-ghost" onClick={() => setAQuitarPro(null)}>Cancelar</button>
+            <button
+              className="btn btn-sm btn-warning"
+              disabled={ocupado}
+              onClick={async () => {
+                const u = aQuitarPro
+                setAQuitarPro(null)
+                await ejecutar(() => quitarPro(u.id), `${u.email} ya no es Pro. Su suscripción está cancelada en Stripe.`)
+              }}
+            >
+              Quitar Pro
             </button>
           </div>
         </Modal>

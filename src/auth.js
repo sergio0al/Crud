@@ -99,6 +99,15 @@ export const crearUsuario = ({ nombre, email, password }) => admin({ accion: 'cr
 export const cambiarPassword = (id, password) => admin({ accion: 'password', id, password })
 export const eliminarUsuario = (id) => admin({ accion: 'eliminar', id })
 
+/** { [user_id]: { estado, periodo, fin_periodo, cancela_al_final } } de quienes tienen Pro de pago */
+export async function listarPlanes() {
+  const { planes } = await admin({ accion: 'planes' })
+  return Object.fromEntries(planes.map((p) => [p.user_id, p]))
+}
+
+/** Quita el Pro: cancela ya su suscripción en Stripe, sin reembolso */
+export const quitarPro = (id) => admin({ accion: 'quitar_pro', id })
+
 export const iniciales = (nombre = '') =>
   nombre
     .split(/\s+/)

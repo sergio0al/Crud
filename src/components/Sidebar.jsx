@@ -1,5 +1,8 @@
+import { useState } from 'react'
 import Avatar from './Avatar'
-import { IconoAjustes, IconoCasa, IconoLogo, IconoMas, IconoNovedades, IconoSalir, IconoTablero, IconoUsuarios } from './Iconos'
+import { InsigniaPro } from './Pro'
+import { PRECIOS } from '../plan'
+import { IconoCerrar, IconoAjustes, IconoCasa, IconoLogo, IconoMas, IconoNovedades, IconoSalir, IconoTablero, IconoUsuarios } from './Iconos'
 import { IconoTabla } from './TablasCompartidas'
 
 const SECCIONES = [
@@ -13,7 +16,7 @@ const SECCIONES = [
   { titulo: 'Proyectos', items: [{ id: 'tablero', label: 'Tablero', Icono: IconoTablero }] },
 ]
 
-export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyectos, novedades, integraciones, onIntegracion, owner, tablas, conteos, onNuevaTabla }) {
+export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyectos, novedades, integraciones, onIntegracion, owner, tablas, conteos, onNuevaTabla, plan, onPro }) {
   return (
     <aside className="hidden md:flex flex-col w-60 shrink-0 border-r border-base-300 bg-base-100">
       <div className="flex items-center gap-3 h-16 px-5">
@@ -143,6 +146,8 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
         </div>
       </nav>
 
+      {plan && !plan.cargando && (!plan.esPro || FORZAR_AVISO) && <AvisoPro plan={plan} onPro={onPro} />}
+
       <div className="border-t border-base-300 p-3 md:px-4 flex items-center gap-3">
         <Avatar nombre={usuario.nombre} foto={usuario.foto} className="size-9 text-sm" />
         <div className="hidden md:block flex-1 min-w-0 leading-tight">
@@ -159,5 +164,57 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
         </button>
       </div>
     </aside>
+  )
+}
+
+const OCULTO = 'sarflow-aviso-pro-oculto'
+// Solo en desarrollo: ?avisoPro en la URL lo enseña aunque ya seas Pro (para ver cómo queda)
+const FORZAR_AVISO = import.meta.env.DEV && new URLSearchParams(window.location.search).has('avisoPro')
+
+/** Aviso de suscripción encima del usuario: compra directa del plan mensual con Stripe */
+function AvisoPro({ plan, onPro }) {
+  const [oculto, setOculto] = useState(() => sessionStorage.getItem(OCULTO) === '1')
+  const [abriendo, setAbriendo] = useState(false)
+  const [error, setError] = useState('')
+
+  if (oculto) return null
+
+  const comprar = async () => {
+    setError('')
+    setAbriendo(true)
+    try {
+      await plan.pagar('mensual') // se va a la página de pago de Stripe
+    } catch (err) {
+      setError(err.message)
+      setAbriendo(false)
+    }
+  }
+
+  const cerrar = () => {
+    sessionStorage.setItem(OCULTO, '1')
+    setOculto(true)
+  }
+
+  return (
+    <div className="mx-3 mb-3 rounded-box border border-primary/30 bg-primary/5 p-3">
+      <div className="flex items-start gap-2">
+        <div className="flex-1 min-w-0">
+          <InsigniaPro />
+          <p className="mt-1 text-sm font-semibold leading-tight">Hazte Pro por <span className="whitespace-nowrap">{PRECIOS.mensual}/mes</span></p>
+          <p className="mt-0.5 text-xs text-base-content/60 leading-snug">Tablas y miembros sin límite, fotos y temas.</p>
+        </div>
+        <button onClick={cerrar} className="btn btn-ghost btn-xs btn-square -mr-1 -mt-1" title="Ocultar" aria-label="Ocultar aviso">
+          <IconoCerrar className="size-3.5" />
+        </button>
+      </div>
+      {error && <p role="alert" className="mt-2 text-xs text-error">{error}</p>}
+      <button className="btn btn-primary btn-sm w-full mt-2.5" disabled={abriendo} onClick={comprar}>
+        {abriendo && <span className="loading loading-spinner loading-xs" />}
+        Suscribirme · {PRECIOS.mensual}
+      </button>
+      <button className="mt-1.5 w-full text-center text-xs link link-hover text-base-content/60" onClick={() => onPro()}>
+        Ver ventajas y plan anual
+      </button>
+    </div>
   )
 }

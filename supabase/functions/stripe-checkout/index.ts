@@ -78,12 +78,17 @@ Deno.serve(async (req) => {
         locale: 'es',
         success_url: `${appUrl}/?pro=ok`,
         cancel_url: `${appUrl}/?vista=configuracion`,
-      })
+        // Las cuentas nuevas de Stripe traen "Managed Payments" activado, que pide un código fiscal en el producto.
+        // Se cobra de forma normal (el IVA lo declaras tú). La versión 17 del SDK aún no tiene este campo.
+        managed_payments: { enabled: false },
+      } as Stripe.Checkout.SessionCreateParams)
       return responder({ url: sesion.url })
     }
   } catch (err) {
     console.error(err)
-    return responder({ error: 'No se pudo conectar con Stripe. Inténtalo de nuevo en un momento.' }, 502)
+    // En modo de prueba se enseña el motivo de Stripe para poder arreglarlo; en real, un mensaje genérico
+    const detalle = claveStripe.startsWith('sk_test_') && err instanceof Error ? ` (${err.message})` : ''
+    return responder({ error: `No se pudo conectar con Stripe. Inténtalo de nuevo en un momento.${detalle}` }, 502)
   }
 
   return responder({ error: 'Acción no válida' }, 400)

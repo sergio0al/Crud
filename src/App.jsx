@@ -224,6 +224,8 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
         tablas={tablas}
         conteos={conteos}
         onNuevaTabla={nuevaTabla}
+        plan={plan}
+        onPro={abrirPro}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
