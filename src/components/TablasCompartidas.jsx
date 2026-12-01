@@ -242,17 +242,67 @@ function FotoTabla({ tablero, onError, esPro, onPro }) {
   )
 }
 
-/** Miembros de la tabla: el propietario añade por correo y puede quitar a otros */
+/** Invitaciones a tablas que me han hecho: hasta que no acepto no entro en la tabla */
+export function InvitacionesRecibidas({ invitaciones, onAceptar, onRechazar }) {
+  const [ocupada, setOcupada] = useState(null) // id de la invitación que se está respondiendo
+  const [error, setError] = useState('')
+  if (!invitaciones?.length) return null
+
+  const responder = async (inv, accion) => {
+    setError('')
+    setOcupada(inv.id)
+    try {
+      await accion(inv)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setOcupada(null)
+    }
+  }
+
+  return (
+    <div className="m-4 md:mx-8 space-y-2">
+      {invitaciones.map((inv) => (
+        <div key={inv.id} className="alert bg-base-100 border-base-300 text-sm flex flex-wrap">
+          <IconoTabla nombre={inv.nombre} foto={inv.foto} className="size-8 text-sm rounded-lg" />
+          <span className="flex-1 min-w-60">
+            <strong>{inv.invitado_por}</strong> te invita a la tabla compartida <strong>{inv.nombre}</strong>.
+            <span className="block text-xs text-base-content/60">
+              Si aceptas, sus miembros verán tu nombre, tu correo y tu foto, y podréis editar juntos sus tareas.
+            </span>
+          </span>
+          <div className="flex gap-2">
+            <button className="btn btn-sm btn-ghost" disabled={ocupada === inv.id} onClick={() => responder(inv, onRechazar)}>
+              Rechazar
+            </button>
+            <button className="btn btn-sm btn-primary" disabled={ocupada === inv.id} onClick={() => responder(inv, onAceptar)}>
+              {ocupada === inv.id && <span className="loading loading-spinner loading-xs" />}
+              Aceptar
+            </button>
+          </div>
+        </div>
+      ))}
+      {error && <div role="alert" className="alert alert-error alert-soft py-2 text-sm">{error}</div>}
+    </div>
+  )
+}
+
+/** Miembros de la tabla: el propietario invita por correo y puede quitar a otros */
 export function ModalCompartir({ tablero, usuarioId, api, onCerrar, esPro = true, onPro }) {
   const [miembros, setMiembros] = useState(null)
+  const [pendientes, setPendientes] = useState(null) // invitaciones sin responder (null si falta invitaciones.sql)
   const [correo, setCorreo] = useState('')
   const [error, setError] = useState('')
+  const [aviso, setAviso] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const ocupados = (miembros?.length ?? 0) + (pendientes?.length ?? 0) // el plan gratis cuenta también las pendientes
 
   const cargar = () =>
-    api
-      .miembros(tablero.id)
-      .then(setMiembros)
+    Promise.all([api.miembros(tablero.id), tablero.soyPropietario ? api.pendientes(tablero.id) : null])
+      .then(([m, p]) => {
+        setMiembros(m)
+        setPendientes(p)
+      })
       .catch((err) => setError(err.message))
 
   useEffect(() => {
@@ -264,11 +314,14 @@ export function ModalCompartir({ tablero, usuarioId, api, onCerrar, esPro = true
     e.preventDefault()
     if (!correo.trim()) return
     setError('')
+    setAviso('')
+    if (!esPro && miembros && ocupados >= LIMITES.miembros)
+      return onPro(`Con el plan gratis una tabla puede tener hasta ${LIMITES.miembros} miembros (contando las invitaciones pendientes). Hazte Pro para añadir a más personas.`)
     setEnviando(true)
-    if (!esPro && miembros && miembros.length >= LIMITES.miembros)
-      return onPro(`Con el plan gratis una tabla puede tener hasta ${LIMITES.miembros} miembros. Hazte Pro para añadir a más personas.`)
     try {
       await api.invitar(tablero.id, correo)
+      // Mismo mensaje tenga cuenta o no: la app no dice qué correos usan Sarflow
+      setAviso(`Invitación enviada a ${correo.trim().toLowerCase()}. Si tiene cuenta, la verá al entrar en Sarflow y tendrá que aceptarla.`)
       setCorreo('')
       await cargar()
     } catch (err) {
@@ -283,6 +336,17 @@ export function ModalCompartir({ tablero, usuarioId, api, onCerrar, esPro = true
     setError('')
     try {
       await api.quitar(tablero.id, m.user_id)
+      await cargar()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const cancelar = async (inv) => {
+    setError('')
+    setAviso('')
+    try {
+      await api.cancelarInvitacion(inv.id)
       await cargar()
     } catch (err) {
       setError(err.message)
@@ -307,7 +371,7 @@ export function ModalCompartir({ tablero, usuarioId, api, onCerrar, esPro = true
 
         {tablero.soyPropietario && (
           <form onSubmit={invitar} className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="correo-invitar">Añadir persona</label>
+            <label className="text-sm font-medium" htmlFor="correo-invitar">Invitar a una persona</label>
             <div className="flex gap-2">
               <input
                 id="correo-invitar"
@@ -319,17 +383,40 @@ export function ModalCompartir({ tablero, usuarioId, api, onCerrar, esPro = true
               />
               <button className="btn btn-primary" disabled={enviando || !correo.trim()}>
                 {enviando && <span className="loading loading-spinner loading-xs" />}
-                Añadir
+                Invitar
               </button>
             </div>
             <p className="text-xs text-base-content/50">
-              Tiene que tener ya una cuenta en la app.
-              {!esPro && miembros && ` Plan gratis: ${miembros.length} de ${LIMITES.miembros} miembros.`}
+              Escribe el correo de su cuenta. No entrará en la tabla hasta que acepte la invitación.
+              {!esPro && miembros && ` Plan gratis: ${ocupados} de ${LIMITES.miembros} (miembros e invitaciones).`}
             </p>
           </form>
         )}
 
         {error && <div role="alert" className="alert alert-error alert-soft py-2 text-sm">{error}</div>}
+        {aviso && <div role="status" className="alert alert-success alert-soft py-2 text-sm">{aviso}</div>}
+
+        {pendientes?.length > 0 && (
+          <div>
+            <p className="text-sm font-medium mb-2">
+              Invitaciones pendientes <span className="font-normal text-base-content/50">{pendientes.length}</span>
+            </p>
+            <ul className="divide-y divide-base-300 rounded-lg border border-base-300">
+              {pendientes.map((inv) => (
+                <li key={inv.id} className="flex items-center gap-3 px-3 py-2.5">
+                  <span className="grid place-items-center size-8 shrink-0 rounded-full border border-dashed border-base-300 text-base-content/40">
+                    <IconoUsuarios className="size-4" />
+                  </span>
+                  <div className="flex-1 min-w-0 leading-tight">
+                    <p className="text-sm truncate">{inv.email}</p>
+                    <p className="text-xs text-base-content/60">Esperando respuesta</p>
+                  </div>
+                  <button className="btn btn-xs btn-ghost text-error" onClick={() => cancelar(inv)}>Cancelar</button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div>
           <p className="text-sm font-medium mb-2">

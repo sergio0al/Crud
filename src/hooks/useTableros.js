@@ -13,8 +13,16 @@ const comprobar = ({ error }) => {
 export function useTableros(usuarioId) {
   const [tableros, setTableros] = useState([])
   const [disponible, setDisponible] = useState(true) // false si aún no se ejecutó compartidos.sql
+  const [invitaciones, setInvitaciones] = useState([]) // invitaciones que me han hecho y aún no he respondido
+
+  // Si aún no existe la función (invitaciones.sql sin ejecutar), no hay invitaciones que enseñar
+  const cargarInvitaciones = useCallback(async () => {
+    const { data, error } = await supabase.rpc('mis_invitaciones')
+    setInvitaciones(error ? [] : (data ?? []))
+  }, [])
 
   const cargar = useCallback(async () => {
+    cargarInvitaciones()
     const leer = (columnas) => supabase.from('tableros').select(`${columnas}, tablero_miembros(user_id, rol)`).order('creado')
     let [{ data, error }, { data: gente }] = await Promise.all([
       leer('id, nombre, creador, creado, foto, columnas'),
@@ -45,7 +53,7 @@ export function useTableros(usuarioId) {
         soyPropietario: t.tablero_miembros.some((m) => m.user_id === usuarioId && m.rol === 'propietario'),
       })),
     )
-  }, [usuarioId])
+  }, [usuarioId, cargarInvitaciones])
 
   useEffect(() => {
     cargar()
@@ -58,6 +66,7 @@ export function useTableros(usuarioId) {
       .channel(`tableros-${usuarioId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tableros' }, recargar)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tablero_miembros' }, recargar)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'invitaciones' }, recargar)
       .subscribe()
     return () => {
       clearTimeout(espera)
@@ -101,9 +110,35 @@ export function useTableros(usuarioId) {
     return data
   }
 
+  // La persona no entra en la tabla hasta que acepta la invitación
   const invitar = async (id, correo) => {
     comprobar(await supabase.rpc('invitar_a_tablero', { t: id, correo }))
     await cargar()
+  }
+
+  /** Invitaciones sin responder de una tabla (solo las ve su propietario); null si falta invitaciones.sql */
+  const pendientes = async (id) => {
+    const { data, error } = await supabase
+      .from('invitaciones')
+      .select('id, email, creado')
+      .eq('tablero_id', id)
+      .gt('creado', new Date(Date.now() - 14 * 86400000).toISOString())
+      .order('creado')
+    return error ? null : data
+  }
+
+  // Cancelar (propietario) o rechazar (persona invitada): las dos borran la invitación
+  const borrarInvitacion = async (invitacionId) => {
+    comprobar(await supabase.from('invitaciones').delete().eq('id', invitacionId))
+    await cargar()
+  }
+
+  /** Acepta una invitación y devuelve el id de la tabla */
+  const aceptar = async (invitacionId) => {
+    const { data, error } = await supabase.rpc('aceptar_invitacion', { invitacion: invitacionId })
+    if (error) throw new Error(mensaje(error))
+    await cargar()
+    return data
   }
 
   const quitar = async (id, userId) => {
@@ -111,5 +146,8 @@ export function useTableros(usuarioId) {
     await cargar()
   }
 
-  return { tableros, disponible, crear, renombrar, cambiarColumnas, eliminar, salir, miembros, invitar, quitar }
+  return {
+    tableros, disponible, crear, renombrar, cambiarColumnas, eliminar, salir, miembros, invitar, quitar,
+    invitaciones, pendientes, aceptar, rechazar: borrarInvitacion, cancelarInvitacion: borrarInvitacion,
+  }
 }

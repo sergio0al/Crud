@@ -26,7 +26,7 @@ import { listarAsignaturas } from './asignaturas'
 import { useTableros } from './hooks/useTableros'
 import ChatDeTabla, { AvisosChat } from './components/Chat'
 import { useAvisosChat } from './hooks/useAvisosChat'
-import { CabeceraTabla, ModalColumnas, ModalCompartir, ModalConfirmarTabla, ModalNombreTabla } from './components/TablasCompartidas'
+import { CabeceraTabla, InvitacionesRecibidas, ModalColumnas, ModalCompartir, ModalConfirmarTabla, ModalNombreTabla } from './components/TablasCompartidas'
 import { columnasDe } from './columnas'
 
 export default function App() {
@@ -270,6 +270,12 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
               <button className="btn btn-xs btn-ghost" onClick={limpiarError}>Cerrar</button>
             </div>
           )}
+
+          <InvitacionesRecibidas
+            invitaciones={tablas.invitaciones}
+            onAceptar={async (inv) => setVista(`t:${await tablas.aceptar(inv.id)}`)}
+            onRechazar={(inv) => tablas.rechazar(inv.id)}
+          />
 
           {!cargando && proyectosLocales > 0 && (
             <div className="alert m-4 md:mx-8 bg-base-100 border-base-300 text-sm flex flex-wrap">

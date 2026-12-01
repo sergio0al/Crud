@@ -80,25 +80,11 @@ begin
 end;
 $$;
 
--- ---------- Límite de miembros (según el plan del propietario de la tabla) ----------
-create or replace function public.invitar_a_tablero(t uuid, correo text)
-returns void language plpgsql security definer set search_path = public as $$
-declare invitado uuid;
-begin
-  if not es_propietario(t) then raise exception 'Solo el propietario puede añadir miembros'; end if;
-  -- Mensaje genérico: no confirma qué correos tienen cuenta
-  select id into invitado from perfiles where lower(email) = lower(trim(correo));
-  if invitado is null then raise exception 'No se pudo añadir a esa persona. Comprueba que el correo es el de su cuenta.'; end if;
-  if exists (select 1 from tablero_miembros where tablero_id = t and user_id = invitado) then return; end if;
-  if not es_pro_de(auth.uid()) and (select count(*) from tablero_miembros where tablero_id = t) >= 3 then
-    raise exception 'PRO: Con el plan gratis una tabla puede tener hasta 3 miembros. Hazte Pro para añadir a más personas.';
-  end if;
-  insert into tablero_miembros (tablero_id, user_id) values (t, invitado) on conflict do nothing;
-end;
-$$;
+-- ---------- Límite de miembros ----------
+-- Está en invitaciones.sql (invitar_a_tablero y aceptar_invitacion), que hay que ejecutar después de este.
 
-revoke all on function public.crear_tablero(text), public.invitar_a_tablero(uuid, text) from public, anon;
-grant execute on function public.crear_tablero(text), public.invitar_a_tablero(uuid, text) to authenticated;
+revoke all on function public.crear_tablero(text) from public, anon;
+grant execute on function public.crear_tablero(text) to authenticated;
 
 -- ---------- Foto de las tablas: solo Pro ----------
 create or replace function public.foto_tabla_pro()

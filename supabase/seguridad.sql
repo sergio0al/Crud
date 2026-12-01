@@ -106,17 +106,8 @@ begin
     return;
   end if;
 
-  -- Mensaje genérico al invitar: no confirma qué correos tienen cuenta
-  create or replace function public.invitar_a_tablero(t uuid, correo text)
-  returns void language plpgsql security definer set search_path = public as $f$
-  declare invitado uuid;
-  begin
-    if not es_propietario(t) then raise exception 'Solo el propietario puede añadir miembros'; end if;
-    select id into invitado from perfiles where lower(email) = lower(trim(correo));
-    if invitado is null then raise exception 'No se pudo añadir a esa persona. Comprueba que el correo es el de su cuenta.'; end if;
-    insert into tablero_miembros (tablero_id, user_id) values (t, invitado) on conflict do nothing;
-  end;
-  $f$;
+  -- invitar_a_tablero ya no se define aquí: la versión segura (hay que aceptar la invitación)
+  -- está en invitaciones.sql.
 
   -- Una política por acción: borrar una tarea de una tabla solo quien la creó o el propietario de la tabla
   drop policy if exists "mis proyectos" on public.proyectos;

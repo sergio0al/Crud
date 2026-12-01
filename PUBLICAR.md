@@ -22,8 +22,9 @@ En **Supabase → SQL Editor**, ejecuta los scripts de `supabase/` en este orden
 6. `seguridad.sql`
 7. **`publicar.sql`**: abre el registro (debe ir después de `seguridad.sql`)
 8. **`pro.sql`**: plan Pro y sus límites
+9. **`invitaciones.sql`**: las invitaciones a las tablas hay que aceptarlas (debe ir después de `pro.sql`)
 
-Si tu base de datos ya está en marcha, basta con ejecutar `publicar.sql` y `pro.sql`.
+Si tu base de datos ya está en marcha, basta con ejecutar `publicar.sql`, `pro.sql` e `invitaciones.sql`.
 
 ### 1.2 Registro y correos
 

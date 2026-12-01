@@ -49,18 +49,19 @@ begin
 end;
 $$;
 
--- Añadir a alguien por su correo (solo el propietario)
-create or replace function public.invitar_a_tablero(t uuid, correo text)
-returns void language plpgsql security definer set search_path = public as $$
-declare invitado uuid;
+-- Invitar a alguien por su correo (solo el propietario).
+-- Versión provisional para instalaciones nuevas: invitaciones.sql la sustituye por la que obliga a ACEPTAR.
+-- Si invitaciones.sql ya se ejecutó, no se toca (volver a esta versión dejaría meter a cualquiera sin permiso).
+do $$
 begin
-  if not es_propietario(t) then raise exception 'Solo el propietario puede añadir miembros'; end if;
-  select id into invitado from perfiles where lower(email) = lower(trim(correo));
-  -- Mensaje genérico: no confirma qué correos tienen cuenta
-  if invitado is null then raise exception 'No se pudo añadir a esa persona. Comprueba que el correo es el de su cuenta.'; end if;
-  insert into tablero_miembros (tablero_id, user_id) values (t, invitado) on conflict do nothing;
-end;
-$$;
+  if to_regclass('public.invitaciones') is not null then return; end if;
+  create or replace function public.invitar_a_tablero(t uuid, correo text)
+  returns void language plpgsql security definer set search_path = public as $f$
+  begin
+    raise exception 'Falta ejecutar supabase/invitaciones.sql en Supabase';
+  end;
+  $f$;
+end $$;
 
 -- Miembros de un tablero con su nombre y correo (solo si eres miembro)
 create or replace function public.miembros_tablero(t uuid)
