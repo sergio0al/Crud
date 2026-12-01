@@ -17,9 +17,11 @@ export function useTableros(usuarioId) {
   const cargar = useCallback(async () => {
     const leer = (columnas) => supabase.from('tableros').select(`${columnas}, tablero_miembros(user_id, rol)`).order('creado')
     let [{ data, error }, { data: gente }] = await Promise.all([
-      leer('id, nombre, creador, creado, foto'),
+      leer('id, nombre, creador, creado, foto, columnas'),
       supabase.rpc('companeros'), // nombres (y fotos) de las personas de mis tablas
     ])
+    // Si aún no existe la columna "columnas" (columnas.sql sin ejecutar), se lee sin ella
+    if (error && /columnas/.test(error.message)) ({ data, error } = await leer('id, nombre, creador, creado, foto'))
     // Si aún no existe la columna "foto" (fotos.sql sin ejecutar), se lee sin ella
     if (error && /foto/.test(error.message)) ({ data, error } = await leer('id, nombre, creador, creado'))
     const personas = new Map((gente ?? []).map((g) => [g.id, g]))
@@ -34,6 +36,7 @@ export function useTableros(usuarioId) {
         id: t.id,
         nombre: t.nombre,
         foto: t.foto ?? null,
+        columnas: t.columnas ?? {},
         miembros: t.tablero_miembros.length,
         // Personas de la tabla (para asignarles tareas)
         personas: t.tablero_miembros
@@ -74,6 +77,14 @@ export function useTableros(usuarioId) {
     await cargar()
   }
 
+  // Nombre y color de las columnas (solo el propietario)
+  const cambiarColumnas = async (id, columnas) => {
+    const { error } = await supabase.from('tableros').update({ columnas }).eq('id', id)
+    if (error && /columnas/.test(error.message)) throw new Error('Falta ejecutar supabase/columnas.sql en Supabase')
+    if (error) throw new Error(mensaje(error))
+    await cargar()
+  }
+
   const eliminar = async (id) => {
     comprobar(await supabase.from('tableros').delete().eq('id', id))
     await cargar()
@@ -100,5 +111,5 @@ export function useTableros(usuarioId) {
     await cargar()
   }
 
-  return { tableros, disponible, crear, renombrar, eliminar, salir, miembros, invitar, quitar }
+  return { tableros, disponible, crear, renombrar, cambiarColumnas, eliminar, salir, miembros, invitar, quitar }
 }

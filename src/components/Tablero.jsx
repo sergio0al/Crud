@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Avatar from './Avatar'
-import { ESTADOS, PRIORIDADES } from '../constants'
+import { PRIORIDADES } from '../constants'
+import { columnasDe } from '../columnas'
 import { clave } from '../hooks/useProyectos'
 import { integracionDe } from '../integraciones'
 import { asignaturaDe, colorAsignatura, listarAsignaturas } from '../asignaturas'
@@ -9,6 +10,7 @@ import {
   IconoBuscar,
   IconoCalendario,
   IconoCheck,
+  IconoColumnas,
   IconoComentario,
   IconoFiltro,
   IconoMas,
@@ -24,13 +26,6 @@ const ORDENES = [
   { value: 'fecha', label: 'Fecha' },
   { value: 'titulo', label: 'Título' },
 ]
-const PUNTO = {
-  por_hacer: 'bg-base-content/40',
-  en_curso: 'bg-info',
-  en_revision: 'bg-warning',
-  pruebas: 'bg-secondary',
-  hecho: 'bg-success',
-}
 
 const formatearFecha = (iso) =>
   new Date(iso + 'T00:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '')
@@ -44,7 +39,7 @@ const vistaPrevia = (texto) =>
     .replace(/[*`#]/g, '')
     .trim()
 
-export default function Tablero({ proyectos, fotoDe = () => null, busqueda, onBusqueda, buscadorMovil, onMover, onAbrir, onNuevo, onEditar, onBorrar }) {
+export default function Tablero({ proyectos, columnas = columnasDe(), onEditarColumnas, fotoDe = () => null, busqueda, onBusqueda, buscadorMovil, onMover, onAbrir, onNuevo, onEditar, onBorrar }) {
   const [filtroPrioridad, setFiltroPrioridad] = useState('todas')
   const [orden, setOrden] = useState('prioridad')
   // 'todas' | SIN_ASIGNATURA | nombre de la asignatura (se recuerda entre visitas)
@@ -300,6 +295,13 @@ export default function Tablero({ proyectos, fotoDe = () => null, busqueda, onBu
             Limpiar búsqueda “{busqueda}”
           </button>
         )}
+
+        {onEditarColumnas && (
+          <button className="btn btn-sm bg-base-100 border-base-300 font-normal md:ml-auto" onClick={onEditarColumnas} title="Cambiar el nombre y el color de las columnas">
+            <IconoColumnas className="size-4" />
+            Columnas
+          </button>
+        )}
       </div>
 
       {/* Columnas */}
@@ -309,10 +311,10 @@ export default function Tablero({ proyectos, fotoDe = () => null, busqueda, onBu
         className="flex-1 overflow-x-auto px-4 md:px-8 pb-28 md:pb-8 snap-x snap-mandatory md:snap-none scroll-px-4"
       >
         <div className={`flex gap-4 min-h-full ${arrastrando ? 'items-stretch' : 'items-start'}`}>
-          {ESTADOS.map((col) => {
+          {columnas.map((col) => {
             const tarjetas = visibles.filter((p) => p.estado === col.value)
             const activa = columnaSobre === col.value
-            const origen = arrastrando && ESTADOS.find((e) => e.value === arrastrando.estado)
+            const origen = arrastrando && columnas.find((e) => e.value === arrastrando.estado)
             const esDestino = arrastrando && arrastrando.estado !== col.value
             return (
               <section
@@ -323,7 +325,7 @@ export default function Tablero({ proyectos, fotoDe = () => null, busqueda, onBu
                 }`}
               >
                 <h2 className="flex items-center gap-2 px-2 pt-1 pb-3 text-sm font-medium truncate">
-                  <span className={`size-2 rounded-full shrink-0 ${PUNTO[col.value]}`} />
+                  <span className={`size-2 rounded-full shrink-0 ${col.punto.className}`} style={col.punto.style} />
                   {esDestino ? (
                     <span className="truncate">
                       <span className="text-base-content/50">{origen.label} →</span> {col.label}
@@ -377,10 +379,10 @@ export default function Tablero({ proyectos, fotoDe = () => null, busqueda, onBu
                         </div>
                         <ul tabIndex={0} className="dropdown-content menu menu-sm bg-base-100 border border-base-300 rounded-box shadow-lg w-44 z-30">
                           <li className="menu-title">Mover a</li>
-                          {ESTADOS.filter((e) => e.value !== p.estado).map((e) => (
+                          {columnas.filter((e) => e.value !== p.estado).map((e) => (
                             <li key={e.value}>
                               <button onClick={() => { cerrarMenu(); onMover(p.id, e.value) }}>
-                                <span className={`size-2 rounded-full ${PUNTO[e.value]}`} />
+                                <span className={`size-2 rounded-full ${e.punto.className}`} style={e.punto.style} />
                                 {e.label}
                               </button>
                             </li>
@@ -456,7 +458,7 @@ export default function Tablero({ proyectos, fotoDe = () => null, busqueda, onBu
       )}
 
       <Minimapa
-        columnas={ESTADOS.map((col) => visibles.filter((p) => p.estado === col.value).length)}
+        columnas={columnas.map((col) => visibles.filter((p) => p.estado === col.value).length)}
         ventana={ventana}
         scrollRef={scrollRef}
       />

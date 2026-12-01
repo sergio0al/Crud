@@ -6,6 +6,7 @@ import Modal from './Modal'
 import { IconoCerrar, IconoPuntos, IconoUsuarios } from './Iconos'
 import { InsigniaPro } from './Pro'
 import { LIMITES, esErrorPro, textoPro } from '../plan'
+import { COLORES_COLUMNA, MAX_NOMBRE_COLUMNA, columnaDe, columnasDe, limpiarColumnas } from '../columnas'
 
 const cerrarMenu = () => document.activeElement?.blur()
 
@@ -57,6 +58,97 @@ export function CabeceraTabla({ tablero, extra, onCompartir, onRenombrar, onElim
         </ul>
       </div>
     </div>
+  )
+}
+
+/** Cambiar el nombre y el color de las columnas de un tablero */
+export function ModalColumnas({ inicial, compartida, onGuardar, onCerrar }) {
+  const [valores, setValores] = useState(() => limpiarColumnas(inicial))
+  const [error, setError] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const columnas = columnasDe(valores)
+
+  const cambiar = (estado, campos) =>
+    setValores((v) => ({ ...v, [estado]: { ...v[estado], ...campos } }))
+
+  const enviar = async (e) => {
+    e.preventDefault()
+    setGuardando(true)
+    try {
+      await onGuardar(limpiarColumnas(valores))
+      onCerrar()
+    } catch (err) {
+      setError(err.message)
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <Modal ancho="max-w-lg" onCerrar={onCerrar}>
+      <form onSubmit={enviar}>
+        <div className="p-6 space-y-4">
+          <div>
+            <h3 className="text-base font-semibold">Columnas del tablero</h3>
+            <p className="text-sm text-base-content/60">
+              {compartida ? 'Todos los miembros de la tabla verán estos nombres y colores.' : 'Solo cambia tu tablero personal.'}
+            </p>
+          </div>
+          <ul className="space-y-3">
+            {columnas.map((col) => (
+              <li key={col.value} className="rounded-lg border border-base-300 p-3 space-y-2.5">
+                <label className="input input-sm w-full">
+                  <span className={`size-2.5 shrink-0 rounded-full ${col.punto.className}`} style={col.punto.style} />
+                  <input
+                    value={valores[col.value]?.nombre ?? ''}
+                    placeholder={col.labelOriginal}
+                    maxLength={MAX_NOMBRE_COLUMNA}
+                    aria-label={`Nombre de la columna ${col.labelOriginal}`}
+                    onChange={(e) => cambiar(col.value, { nombre: e.target.value })}
+                  />
+                </label>
+                <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`Color de ${col.label}`}>
+                  <Muestra activa={!col.color} titulo="Color del tema" onClick={() => cambiar(col.value, { color: null })}>
+                    <span className={`size-full rounded-full ${columnaDe(columnasDe(), col.value).punto.className}`} />
+                  </Muestra>
+                  {COLORES_COLUMNA.map((c) => (
+                    <Muestra key={c.clave} activa={col.color === c.clave} titulo={c.nombre} onClick={() => cambiar(col.value, { color: c.clave })}>
+                      <span className="size-full rounded-full" style={{ backgroundColor: c.hex }} />
+                    </Muestra>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {error && <p className="text-sm text-error">{error}</p>}
+        </div>
+        <div className="flex items-center gap-2 px-6 py-4 border-t border-base-300 bg-base-200/50">
+          <button type="button" className="btn btn-sm btn-ghost mr-auto" onClick={() => setValores({})} disabled={!Object.keys(valores).length}>
+            Restablecer
+          </button>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={onCerrar}>Cancelar</button>
+          <button className="btn btn-sm btn-primary" disabled={guardando}>
+            {guardando && <span className="loading loading-spinner loading-xs" />}
+            Guardar
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function Muestra({ activa, titulo, onClick, children }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={activa}
+      title={titulo}
+      aria-label={titulo}
+      onClick={onClick}
+      className={`grid size-6 place-items-center rounded-full p-0.5 border-2 transition ${activa ? 'border-base-content' : 'border-transparent hover:border-base-content/30'}`}
+    >
+      {children}
+    </button>
   )
 }
 
