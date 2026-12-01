@@ -8,6 +8,10 @@ export const IconoFiltro = (p) => (
   <svg viewBox="0 0 24 24" {...base} {...p}><path d="M4 6h16M7 12h10M10 18h4" /></svg>
 )
 
+export const IconoColumnas = (p) => (
+  <svg viewBox="0 0 24 24" {...base} {...p}><rect x="3" y="4" width="5" height="16" rx="1.5" /><rect x="10" y="4" width="5" height="11" rx="1.5" /><rect x="17" y="4" width="4" height="7" rx="1.5" /></svg>
+)
+
 export const IconoOrden = (p) => (
   <svg viewBox="0 0 24 24" {...base} {...p}><path d="m12 3 8 4-8 4-8-4 8-4Z" /><path d="m4 12 8 4 8-4M4 17l8 4 8-4" /></svg>
 )

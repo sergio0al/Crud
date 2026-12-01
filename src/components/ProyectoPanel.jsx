@@ -1,19 +1,12 @@
 import { useState } from 'react'
-import { ESTADOS, PRIORIDADES, findOption, migrarEstado } from '../constants'
+import { PRIORIDADES, migrarEstado } from '../constants'
+import { columnaDe, columnasDe } from '../columnas'
 import AvatarFoto from './Avatar'
 import Markdown from './Markdown'
 import Desarrollo from './Desarrollo'
 import { IconoCerrar, IconoEnlace, IconoGithub, IconoMas, IconoPrioridad, IconoPuntos, IconoTarea } from './Iconos'
 import { crearDocumento, crearRepositorio, enlaceSeguro, integracionDe } from '../integraciones'
 import { asignaturaDe, colorAsignatura } from '../asignaturas'
-
-const ESTILO_ESTADO = {
-  por_hacer: 'bg-base-200 text-base-content border-base-300 hover:bg-base-300',
-  en_curso: 'bg-info/15 text-info border-info/30 hover:bg-info/25',
-  en_revision: 'bg-warning/15 text-warning border-warning/30 hover:bg-warning/25',
-  pruebas: 'bg-secondary/15 text-secondary border-secondary/30 hover:bg-secondary/25',
-  hecho: 'bg-success/15 text-success border-success/30 hover:bg-success/25',
-}
 
 const hoy = () => new Date().toISOString().slice(0, 10)
 const vacio = (estado) => ({
@@ -42,6 +35,7 @@ export default function ProyectoPanel({
   usuario,
   asignaturas = [],
   fotoDe = () => null, // id de usuario → su foto de perfil (o null)
+  columnas = columnasDe(), // nombre y color de las columnas de su tablero
   personas, // miembros de la tabla compartida (solo si la tarea es de una); permite asignarla
   classroomConectado,
   githubConectado,
@@ -144,7 +138,7 @@ export default function ProyectoPanel({
 
         {/* Columna lateral */}
         <aside className="md:overflow-y-auto px-5 md:pl-0 md:pr-8 pb-8 space-y-4">
-          <SelectorEstado estado={datos.estado} onCambiar={(estado) => cambiar({ estado })} />
+          <SelectorEstado columnas={columnas} estado={datos.estado} onCambiar={(estado) => cambiar({ estado })} />
 
           <div className="rounded-lg border border-base-300">
             <button
@@ -695,16 +689,16 @@ function CampoAsignatura({ creando, valor, opciones, onCambiar }) {
   )
 }
 
-function SelectorEstado({ estado, onCambiar }) {
-  const actual = findOption(ESTADOS, estado)
+function SelectorEstado({ columnas, estado, onCambiar }) {
+  const actual = columnaDe(columnas, estado)
   return (
     <div className="dropdown">
-      <div tabIndex={0} role="button" className={`btn btn-sm border font-medium ${ESTILO_ESTADO[actual.value]}`}>
+      <div tabIndex={0} role="button" className={`btn btn-sm border font-medium ${actual.etiqueta.className}`} style={actual.etiqueta.style}>
         {actual.label}
         <Flecha abierta className="size-3.5" />
       </div>
       <ul tabIndex={0} className="dropdown-content menu menu-sm bg-base-100 border border-base-300 rounded-box shadow-lg w-48 z-30 mt-1">
-        {ESTADOS.map((e) => (
+        {columnas.map((e) => (
           <li key={e.value}>
             <button
               className={e.value === estado ? 'menu-active' : ''}
@@ -713,7 +707,7 @@ function SelectorEstado({ estado, onCambiar }) {
                 cerrarMenu()
               }}
             >
-              <span className={`badge badge-xs border ${ESTILO_ESTADO[e.value]}`} />
+              <span className={`badge badge-xs border ${e.etiqueta.className}`} style={e.etiqueta.style} />
               {e.label}
             </button>
           </li>

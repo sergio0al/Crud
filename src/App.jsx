@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { cerrarSesion, esOwner, usuarioActual } from './auth'
+import { actualizarPerfil, cerrarSesion, esOwner, usuarioActual } from './auth'
 import { clave, useProyectos } from './hooks/useProyectos'
 import Login from './components/Login'
 import Sidebar from './components/Sidebar'
@@ -22,7 +22,8 @@ import { listarAsignaturas } from './asignaturas'
 import { useTableros } from './hooks/useTableros'
 import ChatDeTabla, { AvisosChat } from './components/Chat'
 import { useAvisosChat } from './hooks/useAvisosChat'
-import { CabeceraTabla, ModalCompartir, ModalConfirmarTabla, ModalNombreTabla } from './components/TablasCompartidas'
+import { CabeceraTabla, ModalColumnas, ModalCompartir, ModalConfirmarTabla, ModalNombreTabla } from './components/TablasCompartidas'
+import { columnasDe } from './columnas'
 
 export default function App() {
   const [usuario, setUsuario] = useState(undefined) // undefined = comprobando sesión
@@ -133,6 +134,16 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
   const delTablero = tableroActual ? proyectos.filter((p) => p.tablero_id === tableroActual.id) : personales
   const conteos = Object.fromEntries(tablas.tableros.map((t) => [t.id, proyectos.filter((p) => p.tablero_id === t.id).length]))
   const nuevo = (estado) => setPanel({ nuevo: true, estado, tablero_id: tableroActual?.id ?? null })
+  // Nombre y color de las columnas: los de la tabla compartida o, en el tablero personal, los del perfil
+  const columnasGuardadas = (tableroId) =>
+    tableroId ? tablas.tableros.find((t) => t.id === tableroId)?.columnas : usuario.tema?.columnas
+  const puedeEditarColumnas = !tableroActual || tableroActual.soyPropietario
+  const guardarColumnas = async (columnas) => {
+    if (tableroActual) return tablas.cambiarColumnas(tableroActual.id, columnas)
+    const tema = { ...(usuario.tema ?? {}), columnas }
+    await actualizarPerfil(usuario.id, { tema })
+    onActualizarUsuario({ tema })
+  }
   const [busqueda, setBusqueda] = useState('')
   const [panel, setPanel] = useState(null) // null | { id } | { nuevo: true, estado? }
   const [aBorrar, setABorrar] = useState(null)
@@ -267,6 +278,8 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
                 key={vista}
                 fotoDe={fotoDe}
                 proyectos={delTablero}
+                columnas={columnasDe(columnasGuardadas(tableroActual?.id))}
+                onEditarColumnas={puedeEditarColumnas ? () => setModalTabla({ tipo: 'columnas', tablero: tableroActual }) : undefined}
                 busqueda={busqueda}
                 onBusqueda={setBusqueda}
                 buscadorMovil={buscadorMovil}
@@ -299,6 +312,14 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
         onNuevaTabla={() => setModalTabla({ tipo: 'nueva' })}
       />
 
+      {modalTabla?.tipo === 'columnas' && (
+        <ModalColumnas
+          inicial={columnasGuardadas(tableroActual?.id)}
+          compartida={Boolean(tableroActual)}
+          onGuardar={guardarColumnas}
+          onCerrar={() => setModalTabla(null)}
+        />
+      )}
       {(modalTabla?.tipo === 'nueva' || modalTabla?.tipo === 'renombrar') && (
         <ModalNombreTabla
           titulo={modalTabla.tipo === 'nueva' ? 'Nueva tabla compartida' : 'Cambiar nombre de la tabla'}
@@ -343,6 +364,7 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
             usuario={usuario}
             asignaturas={listarAsignaturas(proyectos).map((a) => a.nombre)}
             personas={tablas.tableros.find((t) => t.id === (abierto ? abierto.tablero_id : panel.tablero_id))?.personas}
+            columnas={columnasDe(columnasGuardadas(abierto ? abierto.tablero_id : panel.tablero_id))}
             classroomConectado={classroom.conectado}
             githubConectado={github.conectado}
             onConectarGithub={() => setConfigIntegracion('github')}
