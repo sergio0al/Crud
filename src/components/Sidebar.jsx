@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Avatar from './Avatar'
 import { InsigniaPro } from './Pro'
 import { PRECIOS } from '../plan'
-import { IconoCerrar, IconoAjustes, IconoCasa, IconoLogo, IconoMas, IconoNovedades, IconoSalir, IconoTablero, IconoUsuarios } from './Iconos'
+import { IconoCerrar, IconoAjustes, IconoCalendario, IconoCasa, IconoLogo, IconoMas, IconoNovedades, IconoSalir, IconoTablero, IconoUsuarios } from './Iconos'
 import { IconoTabla } from './TablasCompartidas'
 
 const SECCIONES = [
@@ -10,6 +10,7 @@ const SECCIONES = [
     titulo: 'General',
     items: [
       { id: 'resumen', label: 'Resumen', Icono: IconoCasa },
+      { id: 'calendario', label: 'Calendario', Icono: IconoCalendario },
       { id: 'novedades', label: 'Novedades', Icono: IconoNovedades },
     ],
   },
@@ -27,10 +28,11 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
         </div>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2 md:px-3 py-4 space-y-6">
+      {/* Sin barra visible: si no cabe (muchas tablas), se sigue desplazando con la rueda o el dedo */}
+      <nav className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-2 md:px-3 py-2 space-y-3.5">
         {SECCIONES.map((s) => (
           <div key={s.titulo}>
-            <p className="hidden md:block px-3 mb-1.5 text-xs text-base-content/60">{s.titulo}</p>
+            <p className="hidden md:block px-3 mb-1 text-xs text-base-content/60">{s.titulo}</p>
             <ul className="space-y-0.5">
               {s.items.map(({ id, label, Icono }) => {
                 const activo = vista === id
@@ -39,7 +41,7 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
                     <button
                       onClick={() => onVista(id)}
                       title={label}
-                      className={`w-full flex items-center justify-center md:justify-start gap-3 rounded-lg px-3 py-2 text-sm transition ${
+                      className={`w-full flex items-center justify-center md:justify-start gap-3 rounded-lg px-3 py-1.5 text-sm transition ${
                         activo ? 'bg-base-200 font-medium' : 'text-base-content/80 hover:bg-base-200/60'
                       }`}
                     >
@@ -78,7 +80,7 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
                     <button
                       onClick={() => onVista(`t:${t.id}`)}
                       title={t.nombre}
-                      className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
+                      className={`w-full flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition ${
                         activo ? 'bg-base-200 font-medium' : 'text-base-content/80 hover:bg-base-200/60'
                       }`}
                     >
@@ -95,7 +97,7 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
                 <li>
                   <button
                     onClick={onNuevaTabla}
-                    className="w-full flex items-center gap-3 rounded-lg border border-dashed border-base-300 px-3 py-2 text-sm text-base-content/50 hover:bg-base-200/60 hover:text-base-content transition"
+                    className="w-full flex items-center gap-3 rounded-lg border border-dashed border-base-300 px-3 py-1.5 text-sm text-base-content/50 hover:bg-base-200/60 hover:text-base-content transition"
                   >
                     <IconoMas className="size-[18px] shrink-0" />
                     <span className="flex-1 text-left">Crear tabla compartida</span>
@@ -107,12 +109,12 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
         )}
 
         <div>
-          <p className="px-3 mb-1.5 text-xs text-base-content/60">Integraciones</p>
+          <p className="px-3 mb-1 text-xs text-base-content/60">Integraciones</p>
           {integraciones.map(({ clave, info: { corto, Icono }, estadoTexto }) => (
             <button
               key={clave}
               onClick={() => onIntegracion(clave)}
-              className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-base-content/80 hover:bg-base-200/60 transition"
+              className="w-full flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-base-content/80 hover:bg-base-200/60 transition"
             >
               <Icono className="size-[18px] shrink-0" />
               <span className="flex-1 text-left">{corto}</span>
@@ -122,11 +124,11 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
         </div>
 
         <div>
-          <p className="px-3 mb-1.5 text-xs text-base-content/60">Ajustes</p>
+          <p className="px-3 mb-1 text-xs text-base-content/60">Ajustes</p>
           {owner && (
             <button
               onClick={() => onVista('usuarios')}
-              className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
+              className={`w-full flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition ${
                 vista === 'usuarios' ? 'bg-base-200 font-medium' : 'text-base-content/80 hover:bg-base-200/60'
               }`}
             >
@@ -136,7 +138,7 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
           )}
           <button
             onClick={() => onVista('configuracion')}
-            className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
+            className={`w-full flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition ${
               vista === 'configuracion' ? 'bg-base-200 font-medium' : 'text-base-content/80 hover:bg-base-200/60'
             }`}
           >
@@ -196,23 +198,20 @@ function AvisoPro({ plan, onPro }) {
   }
 
   return (
-    <div className="mx-3 mb-3 rounded-box border border-primary/30 bg-primary/5 p-3">
-      <div className="flex items-start gap-2">
-        <div className="flex-1 min-w-0">
-          <InsigniaPro />
-          <p className="mt-1 text-sm font-semibold leading-tight">Hazte Pro por <span className="whitespace-nowrap">{PRECIOS.mensual}/mes</span></p>
-          <p className="mt-0.5 text-xs text-base-content/60 leading-snug">Tablas y miembros sin límite, fotos y temas.</p>
-        </div>
-        <button onClick={cerrar} className="btn btn-ghost btn-xs btn-square -mr-1 -mt-1" title="Ocultar" aria-label="Ocultar aviso">
+    <div className="mx-3 mb-3 rounded-box border border-primary/30 bg-primary/5 px-3 py-2">
+      <div className="flex items-center gap-2">
+        <InsigniaPro />
+        <p className="flex-1 min-w-0 truncate text-sm font-semibold">Hazte Pro</p>
+        <button onClick={cerrar} className="btn btn-ghost btn-xs btn-square -mr-1" title="Ocultar" aria-label="Ocultar aviso">
           <IconoCerrar className="size-3.5" />
         </button>
       </div>
       {error && <p role="alert" className="mt-2 text-xs text-error">{error}</p>}
-      <button className="btn btn-primary btn-sm w-full mt-2.5" disabled={abriendo} onClick={comprar}>
+      <button className="btn btn-primary btn-sm w-full mt-1.5" disabled={abriendo} onClick={comprar}>
         {abriendo && <span className="loading loading-spinner loading-xs" />}
-        Suscribirme · {PRECIOS.mensual}
+        Suscribirme · {PRECIOS.mensual}/mes
       </button>
-      <button className="mt-1.5 w-full text-center text-xs link link-hover text-base-content/60" onClick={() => onPro()}>
+      <button className="mt-1 w-full text-center text-xs link link-hover text-base-content/60" onClick={() => onPro()}>
         Ver ventajas y plan anual
       </button>
     </div>

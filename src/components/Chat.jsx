@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Avatar from './Avatar'
 import { IconoCerrar, IconoComentario, IconoFlecha } from './Iconos'
+import { InsigniaPro } from './Pro'
 import { useChat } from '../hooks/useChat'
 
 const hora = (t) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
@@ -14,8 +15,27 @@ const dia = (t) => {
 }
 const SEGUIDOS = 5 * 60 * 1000 // mensajes de la misma persona con menos de 5 min se agrupan
 
-/** Botón "Chat" de la cabecera de la tabla (con los mensajes sin leer) y su panel. Quién está abierto lo decide App. */
-export default function ChatDeTabla({ tablero, usuarioId, abierto, onAbrir, onCerrar }) {
+/**
+ * Botón "Chat" de la cabecera de la tabla. Es del plan Pro: sin suscripción no se carga nada y el botón
+ * abre la ventana "Hazte Pro" (quien de verdad lo impide es la base de datos: supabase/chat-pro.sql).
+ */
+export default function ChatDeTabla({ plan, onPro, ...props }) {
+  if (plan.esPro) return <ChatPro {...props} />
+  return (
+    <button
+      className="btn btn-sm bg-base-100 border-base-300 font-normal"
+      disabled={plan.cargando}
+      onClick={() => onPro('El chat de las tablas compartidas es del plan Pro. Hazte Pro para leer y escribir mensajes.')}
+    >
+      <IconoComentario className="size-4" />
+      Chat
+      {!plan.cargando && <InsigniaPro />}
+    </button>
+  )
+}
+
+/** El botón con los mensajes sin leer y su panel. Quién está abierto lo decide App. */
+function ChatPro({ tablero, usuarioId, abierto, onAbrir, onCerrar }) {
   const chat = useChat(tablero.id, usuarioId, abierto)
   return (
     <>

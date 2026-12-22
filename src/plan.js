@@ -9,6 +9,7 @@ export const LIMITES = { tablas: 1, miembros: 3 } // plan gratis: tablas compart
 export const VENTAJAS_PRO = [
   { titulo: 'Tablas compartidas sin límite', texto: `Con el plan gratis, ${LIMITES.tablas} tabla propia de hasta ${LIMITES.miembros} personas.` },
   { titulo: 'Miembros sin límite', texto: 'Invita a toda la clase o a todo el equipo.' },
+  { titulo: 'Chat en las tablas compartidas', texto: 'Lee y escribe mensajes al momento con los miembros que también sean Pro.' },
   { titulo: 'Foto en las tablas', texto: 'Reconoce cada tabla de un vistazo en el menú.' },
   { titulo: 'Temas a tu gusto', texto: 'Cualquier color principal y la forma de las esquinas.' },
 ]

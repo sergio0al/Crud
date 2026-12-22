@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Avatar from './Avatar'
-import { IconoAjustes, IconoBuscar, IconoCasa, IconoMas, IconoNovedades, IconoSalir, IconoTablero, IconoUsuarios } from './Iconos'
+import { IconoAjustes, IconoBuscar, IconoCalendario, IconoCasa, IconoMas, IconoNovedades, IconoSalir, IconoTablero, IconoUsuarios } from './Iconos'
 import { IconoTabla } from './TablasCompartidas'
 
 // Barra de navegación inferior, solo visible en móvil.
@@ -29,6 +29,7 @@ export default function BarraMovil({ vista, onVista, onNuevo, onBuscar, usuario,
                 <p className="text-xs text-base-content/60 truncate">{usuario.email}</p>
               </div>
             </div>
+            <Opcion Icono={IconoCalendario} texto="Calendario" onClick={cerrarY(() => onVista('calendario'))} />
             {tablas.disponible && (
               <div className="border-b border-base-300 pb-1 mb-1">
                 <p className="px-3 pt-1 pb-1 text-xs text-base-content/60">Tablas compartidas</p>
@@ -70,10 +71,10 @@ export default function BarraMovil({ vista, onVista, onNuevo, onBuscar, usuario,
           onClick={() => setCuentaAbierta(!cuentaAbierta)}
           aria-expanded={cuentaAbierta}
           className={`relative flex flex-col items-center justify-center gap-1 text-xs transition ${
-            cuentaAbierta || enTabla || vista === 'configuracion' || vista === 'usuarios' || vista === 'novedades' ? 'font-semibold text-base-content' : 'text-base-content/70'
+            cuentaAbierta || enTabla || vista === 'configuracion' || vista === 'usuarios' || vista === 'novedades' || vista === 'calendario' ? 'font-semibold text-base-content' : 'text-base-content/70'
           }`}
         >
-          {(cuentaAbierta || enTabla || vista === 'configuracion' || vista === 'usuarios' || vista === 'novedades') && <span className="absolute top-0 inset-x-0 h-0.5 bg-base-content" />}
+          {(cuentaAbierta || enTabla || vista === 'configuracion' || vista === 'usuarios' || vista === 'novedades' || vista === 'calendario') && <span className="absolute top-0 inset-x-0 h-0.5 bg-base-content" />}
           <span className="relative">
             <Avatar nombre={usuario.nombre} foto={usuario.foto} className="size-5 text-[9px]" />
             {integraciones.some((i) => i.estadoTexto === 'error') && <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-error" />}

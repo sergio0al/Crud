@@ -3,7 +3,7 @@
 --
 -- Gratis:  1 tabla compartida propia, con hasta 3 miembros (contándote a ti).
 --          Modo claro / oscuro / sistema.
--- Pro:     tablas compartidas y miembros sin límite, foto de las tablas,
+-- Pro:     tablas compartidas y miembros sin límite, foto de las tablas, chat (chat-pro.sql),
 --          color principal y esquinas personalizados.
 -- El owner de la app es siempre Pro.
 --

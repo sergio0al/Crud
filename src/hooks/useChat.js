@@ -64,6 +64,8 @@ export function useChat(tableroId, usuarioId, abierto) {
       .insert({ tablero_id: tableroId, texto: limpio })
       .select('id, user_id, texto, creado')
       .single()
+    // 42501: lo rechaza la base de datos (ya no es miembro o se le ha acabado Pro)
+    if (error?.code === '42501') throw new Error('No puedes escribir aquí: necesitas Sarflow Pro y ser miembro de la tabla.')
     if (error) throw new Error(mensaje(error))
     setMensajes((ms) => (ms.some((m) => m.id === data.id) ? ms : [...ms, desdeFila(data)]))
   }

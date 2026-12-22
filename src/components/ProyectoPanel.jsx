@@ -9,10 +9,10 @@ import { crearDocumento, crearRepositorio, enlaceSeguro, integracionDe } from '.
 import { asignaturaDe, colorAsignatura } from '../asignaturas'
 
 const hoy = () => new Date().toISOString().slice(0, 10)
-const vacio = (estado) => ({
+const vacio = (estado, fecha) => ({
   titulo: '',
   descripcion: '',
-  fecha: hoy(),
+  fecha: fecha ?? hoy(),
   estado: estado ?? 'por_hacer',
   prioridad: 'media',
   asignatura: '',
@@ -31,6 +31,7 @@ const cerrarMenu = () => document.activeElement?.blur()
 export default function ProyectoPanel({
   proyecto,
   estadoInicial,
+  fechaInicial, // al crear desde un día del calendario
   clave,
   usuario,
   asignaturas = [],
@@ -48,7 +49,7 @@ export default function ProyectoPanel({
   onCerrar,
 }) {
   const creando = !proyecto
-  const [borrador, setBorrador] = useState(() => vacio(estadoInicial))
+  const [borrador, setBorrador] = useState(() => vacio(estadoInicial, fechaInicial))
   const [error, setError] = useState('')
   const [detallesAbiertos, setDetallesAbiertos] = useState(true)
   const datos = creando ? borrador : proyecto

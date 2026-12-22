@@ -23,8 +23,9 @@ En **Supabase → SQL Editor**, ejecuta los scripts de `supabase/` en este orden
 7. **`publicar.sql`**: abre el registro (debe ir después de `seguridad.sql`)
 8. **`pro.sql`**: plan Pro y sus límites
 9. **`invitaciones.sql`**: las invitaciones a las tablas hay que aceptarlas (debe ir después de `pro.sql`)
+10. **`chat-pro.sql`**: el chat, solo para quien tenga Pro (debe ir después de `chat.sql` y `pro.sql`)
 
-Si tu base de datos ya está en marcha, basta con ejecutar `publicar.sql`, `pro.sql` e `invitaciones.sql`.
+Si tu base de datos ya está en marcha, basta con ejecutar `publicar.sql`, `pro.sql`, `invitaciones.sql` y `chat-pro.sql`.
 
 ### 1.2 Registro y correos
 
@@ -133,13 +134,14 @@ En **Supabase → Edge Functions → Secrets**, añade:
 
 | | Gratis | Pro |
 |---|---|---|
-| Tablero personal, chat, comentarios, integraciones, avisos | ✓ | ✓ |
+| Tablero personal, comentarios, integraciones, avisos | ✓ | ✓ |
 | Tablas compartidas propias | 1 | Sin límite |
 | Miembros por tabla | 3 | Sin límite |
+| Chat de las tablas (cada persona necesita su suscripción) | — | ✓ |
 | Foto de las tablas | — | ✓ |
 | Color principal y esquinas | — | ✓ |
 
-- Los límites los comprueba la **base de datos** (`pro.sql`): aunque alguien manipule la app, no puede saltárselos. La app solo los enseña antes y abre la ventana «Hazte Pro».
+- Los límites los comprueba la **base de datos** (`pro.sql`, `invitaciones.sql` y `chat-pro.sql`): aunque alguien manipule la app, no puede saltárselos. La app solo los enseña antes y abre la ventana «Hazte Pro».
 - Las tablas que ya existían antes de activar Pro no se borran: si un usuario gratis tiene más, puede seguir usándolas, pero no crear otras nuevas.
 - Si alguien deja de pagar, Stripe reintenta el cobro unos días (sigue siendo Pro) y después cancela la suscripción. Pierde las ventajas, pero no sus datos.
 - El owner de la app siempre es Pro.

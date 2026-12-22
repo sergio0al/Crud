@@ -9,6 +9,7 @@ import { LIMITES, usePlan } from './plan'
 import Sidebar from './components/Sidebar'
 import BarraMovil from './components/BarraMovil'
 import Resumen from './components/Resumen'
+import Calendario from './components/Calendario'
 import Novedades from './components/Novedades'
 import { preferenciasDe } from './notificaciones'
 import { ULTIMA_NOVEDAD, leerNovedadVista, marcarNovedadesVistas } from './novedades'
@@ -28,6 +29,7 @@ import ChatDeTabla, { AvisosChat } from './components/Chat'
 import { useAvisosChat } from './hooks/useAvisosChat'
 import { CabeceraTabla, InvitacionesRecibidas, ModalColumnas, ModalCompartir, ModalConfirmarTabla, ModalNombreTabla } from './components/TablasCompartidas'
 import { columnasDe } from './columnas'
+import { conVista, vistaDe } from './vistas'
 
 export default function App() {
   // Páginas legales: se ven sin iniciar sesión
@@ -194,8 +196,14 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
     await actualizarPerfil(usuario.id, { tema })
     onActualizarUsuario({ tema })
   }
+  // Forma de ver cada tablero: la elige cada usuario para sí mismo, también en las tablas compartidas
+  const cambiarVistaTablero = (v) => {
+    const tema = conVista(usuario.tema, tableroActual?.id, v)
+    onActualizarUsuario({ tema })
+    actualizarPerfil(usuario.id, { tema }).catch(() => {}) // si falla, vale hasta recargar
+  }
   const [busqueda, setBusqueda] = useState('')
-  const [panel, setPanel] = useState(null) // null | { id } | { nuevo: true, estado? }
+  const [panel, setPanel] = useState(null) // null | { id } | { nuevo: true, estado?, fecha?, tablero_id? }
   const [aBorrar, setABorrar] = useState(null)
   // Integraciones: crean proyectos solos a partir de Classroom y Moodle
   const listo = !cargando && proyectosLocales === 0
@@ -242,7 +250,7 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
       <div className="flex-1 flex flex-col min-w-0">
         <header className="flex items-center gap-3 h-16 px-4 md:px-6 border-b border-base-300 bg-base-100 shrink-0">
           <h1 className="text-lg font-semibold flex-1 truncate">
-            {vista === 'resumen' ? `Hola, ${nombreCorto}` : vista === 'configuracion' ? 'Configuración' : vista === 'novedades' ? 'Novedades' : vista === 'usuarios' ? 'Usuarios' : tableroActual ? tableroActual.nombre : 'Tablero de proyectos'}
+            {vista === 'resumen' ? `Hola, ${nombreCorto}` : vista === 'configuracion' ? 'Configuración' : vista === 'novedades' ? 'Novedades' : vista === 'calendario' ? 'Calendario' : vista === 'usuarios' ? 'Usuarios' : tableroActual ? tableroActual.nombre : 'Tablero de proyectos'}
           </h1>
           <button className="btn btn-primary hidden md:inline-flex h-10" onClick={() => nuevo()}>
             <IconoMas className="size-4" />
@@ -311,6 +319,15 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
             <Usuarios usuario={usuario} />
           ) : vista === 'novedades' ? (
             <Novedades vistaAntes={vistaAntes} />
+          ) : vista === 'calendario' ? (
+            <Calendario
+              proyectos={proyectos}
+              tableros={tablas.tableros}
+              columnasDeTabla={(id) => columnasDe(columnasGuardadas(id))}
+              onAbrir={(id) => setPanel({ id })}
+              onNueva={(fecha, tablero_id) => setPanel({ nuevo: true, fecha, tablero_id })}
+              onCambiarFecha={(id, fecha) => editar(id, { fecha })}
+            />
           ) : vista === 'configuracion' ? (
             <Configuracion usuario={usuario} onActualizarUsuario={onActualizarUsuario} integraciones={integraciones} onIntegracion={setConfigIntegracion} plan={plan} onPro={abrirPro} />
           ) : vista === 'resumen' ? (
@@ -322,6 +339,8 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
                   tablero={tableroActual}
                   extra={
                     <ChatDeTabla key={tableroActual.id} tablero={tableroActual} usuarioId={usuario.id}
+                      plan={plan}
+                      onPro={abrirPro}
                       abierto={chatAbierto === tableroActual.id}
                       onAbrir={() => setChatAbierto(tableroActual.id)}
                       onCerrar={() => setChatAbierto(null)} />
@@ -334,6 +353,8 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
               )}
               <Tablero
                 key={vista}
+                vista={vistaDe(usuario.tema, tableroActual?.id)}
+                onVista={cambiarVistaTablero}
                 fotoDe={fotoDe}
                 proyectos={delTablero}
                 columnas={columnasDe(columnasGuardadas(tableroActual?.id))}
@@ -421,6 +442,7 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
             fotoDe={fotoDe}
             proyecto={abierto}
             estadoInicial={panel.estado}
+            fechaInicial={panel.fecha}
             clave={abierto && clave(abierto)}
             usuario={usuario}
             asignaturas={listarAsignaturas(proyectos).map((a) => a.nombre)}

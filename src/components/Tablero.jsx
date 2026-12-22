@@ -3,9 +3,11 @@ import Avatar from './Avatar'
 import { PRIORIDADES } from '../constants'
 import { columnasDe } from '../columnas'
 import { clave } from '../hooks/useProyectos'
-import { integracionDe } from '../integraciones'
 import { asignaturaDe, colorAsignatura, listarAsignaturas } from '../asignaturas'
 import { useLocalStorage } from '../hooks/useLocalStorage'
+import { VISTAS } from '../vistas'
+import { BotonMenuTarea, EtiquetaOrigen, cerrarMenu, formatearFecha } from './Tarea'
+import { VistaFechas, VistaLista, VistaTabla, VistaTarjetas } from './VistasTablero'
 import {
   IconoBuscar,
   IconoCalendario,
@@ -16,7 +18,6 @@ import {
   IconoMas,
   IconoOrden,
   IconoPrioridad,
-  IconoPuntos,
 } from './Iconos'
 
 const SIN_ASIGNATURA = '__sin__'
@@ -27,10 +28,6 @@ const ORDENES = [
   { value: 'titulo', label: 'Título' },
 ]
 
-const formatearFecha = (iso) =>
-  new Date(iso + 'T00:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '')
-
-const cerrarMenu = () => document.activeElement?.blur()
 
 // Texto corto para la tarjeta: sin marcas de formato ni las líneas de curso/entrega de Classroom
 const vistaPrevia = (texto) =>
@@ -39,7 +36,7 @@ const vistaPrevia = (texto) =>
     .replace(/[*`#]/g, '')
     .trim()
 
-export default function Tablero({ proyectos, columnas = columnasDe(), onEditarColumnas, fotoDe = () => null, busqueda, onBusqueda, buscadorMovil, onMover, onAbrir, onNuevo, onEditar, onBorrar }) {
+export default function Tablero({ vista = 'columnas', onVista, proyectos, columnas = columnasDe(), onEditarColumnas, fotoDe = () => null, busqueda, onBusqueda, buscadorMovil, onMover, onAbrir, onNuevo, onEditar, onBorrar }) {
   const [filtroPrioridad, setFiltroPrioridad] = useState('todas')
   const [orden, setOrden] = useState('prioridad')
   // 'todas' | SIN_ASIGNATURA | nombre de la asignatura (se recuerda entre visitas)
@@ -65,7 +62,7 @@ export default function Tablero({ proyectos, columnas = columnasDe(), onEditarCo
     medir()
     window.addEventListener('resize', medir)
     return () => window.removeEventListener('resize', medir)
-  }, [])
+  }, [vista])
 
   const visibles = useMemo(() => {
     const q = busqueda.toLowerCase()
@@ -184,6 +181,16 @@ export default function Tablero({ proyectos, columnas = columnasDe(), onEditarCo
     }
   }, [])
 
+  const abrir = (id) => {
+    if (ignorarClick.current) {
+      ignorarClick.current = false
+      return
+    }
+    onAbrir(id)
+  }
+  const vistaActual = VISTAS.find((v) => v.value === vista) ?? VISTAS[0]
+  const propsVista = { tareas: visibles, columnas, fotoDe, onAbrir: abrir, onMover, onBorrar }
+
   return (
     <div className="flex flex-col h-full">
       {/* Barra de herramientas */}
@@ -192,6 +199,29 @@ export default function Tablero({ proyectos, columnas = columnasDe(), onEditarCo
           <IconoBuscar className="size-4 opacity-50" />
           <input ref={buscadorMovil} placeholder="Buscar proyectos..." value={busqueda} onChange={(e) => onBusqueda(e.target.value)} />
         </label>
+
+        {onVista && (
+          <div className="dropdown">
+            <div tabIndex={0} role="button" className="btn btn-sm bg-base-100 border-base-300 font-normal">
+              <vistaActual.Icono className="size-4" />
+              Vista: {vistaActual.label}
+            </div>
+            <ul tabIndex={0} className="dropdown-content menu menu-sm bg-base-100 border border-base-300 rounded-box shadow-lg w-60 z-30 mt-1">
+              <li className="menu-title">Cómo ver este tablero</li>
+              {VISTAS.map(({ value, label, texto, Icono }) => (
+                <li key={value}>
+                  <button className={vistaActual.value === value ? 'menu-active' : ''} onClick={() => { onVista(value); cerrarMenu() }}>
+                    <Icono className="size-4" />
+                    <span>
+                      <span className="block">{label}</span>
+                      <span className="block text-xs opacity-60">{texto}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="dropdown">
           <div tabIndex={0} role="button" className="btn btn-sm bg-base-100 border-base-300 font-normal">
@@ -268,27 +298,30 @@ export default function Tablero({ proyectos, columnas = columnasDe(), onEditarCo
           </div>
         )}
 
-        <div className="dropdown">
-          <div tabIndex={0} role="button" className="btn btn-sm bg-base-100 border-base-300 font-normal">
-            <IconoOrden className="size-4" />
-            Ordenar: {ORDENES.find((o) => o.value === orden).label}
+        {/* La vista Fechas ya tiene su propio orden */}
+        {vistaActual.value !== 'fechas' && (
+          <div className="dropdown">
+            <div tabIndex={0} role="button" className="btn btn-sm bg-base-100 border-base-300 font-normal">
+              <IconoOrden className="size-4" />
+              Ordenar: {ORDENES.find((o) => o.value === orden).label}
+            </div>
+            <ul tabIndex={0} className="dropdown-content menu menu-sm bg-base-100 border border-base-300 rounded-box shadow-lg w-40 z-30 mt-1">
+              {ORDENES.map((o) => (
+                <li key={o.value}>
+                  <button
+                    className={orden === o.value ? 'menu-active' : ''}
+                    onClick={() => {
+                      setOrden(o.value)
+                      cerrarMenu()
+                    }}
+                  >
+                    {o.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul tabIndex={0} className="dropdown-content menu menu-sm bg-base-100 border border-base-300 rounded-box shadow-lg w-40 z-30 mt-1">
-            {ORDENES.map((o) => (
-              <li key={o.value}>
-                <button
-                  className={orden === o.value ? 'menu-active' : ''}
-                  onClick={() => {
-                    setOrden(o.value)
-                    cerrarMenu()
-                  }}
-                >
-                  {o.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+        )}
 
         {busqueda && (
           <button className="btn btn-sm btn-ghost font-normal" onClick={() => onBusqueda('')}>
@@ -304,7 +337,32 @@ export default function Tablero({ proyectos, columnas = columnasDe(), onEditarCo
         )}
       </div>
 
-      {/* Columnas */}
+      {vistaActual.value !== 'columnas' ? (
+        <div className="@container px-4 md:px-8 pb-28 md:pb-8">
+          {visibles.length === 0 && vistaActual.value !== 'lista' ? (
+            <p className="rounded-xl border border-dashed border-base-300 py-12 text-center text-sm text-base-content/60">
+              {proyectos.length ? 'Ninguna tarea coincide con los filtros.' : 'Aún no hay tareas en este tablero.'}
+            </p>
+          ) : vistaActual.value === 'lista' ? (
+            <VistaLista {...propsVista} arrastrando={arrastrando} columnaSobre={columnaSobre} onPulsar={alPulsarTarjeta} onNuevo={onNuevo} />
+          ) : vistaActual.value === 'tabla' ? (
+            <VistaTabla {...propsVista} orden={orden} onOrden={setOrden} />
+          ) : vistaActual.value === 'tarjetas' ? (
+            <VistaTarjetas {...propsVista} />
+          ) : (
+            <VistaFechas {...propsVista} />
+          )}
+          {vistaActual.value !== 'lista' && (
+            <button
+              onClick={() => onNuevo()}
+              className="mt-3 flex h-9 w-full items-center justify-center gap-1 rounded-lg border border-dashed border-base-300 text-sm text-base-content/50 hover:bg-base-200/60 hover:text-base-content transition"
+            >
+              <IconoMas className="size-4" /> Añadir
+            </button>
+          )}
+        </div>
+      ) : (
+      /* Columnas */
       <div
         ref={scrollRef}
         onScroll={medir}
@@ -357,13 +415,7 @@ export default function Tablero({ proyectos, columnas = columnasDe(), onEditarCo
                       key={p.id}
                       onPointerDown={(e) => alPulsarTarjeta(e, p)}
                       onContextMenu={(e) => arrastre.current && e.preventDefault()}
-                      onClick={() => {
-                        if (ignorarClick.current) {
-                          ignorarClick.current = false
-                          return
-                        }
-                        onAbrir(p.id)
-                      }}
+                      onClick={() => abrir(p.id)}
                       className={`group/card relative select-none [-webkit-touch-callout:none] rounded-lg border border-base-300 bg-base-100 p-3.5 cursor-grab active:cursor-grabbing hover:border-base-content/20 hover:shadow-sm transition ${
                         arrastrando?.id === p.id ? 'opacity-40 border-dashed' : ''
                       }`}
@@ -373,27 +425,7 @@ export default function Tablero({ proyectos, columnas = columnasDe(), onEditarCo
                         onClick={(e) => e.stopPropagation()}
                         className="dropdown dropdown-end absolute top-2 right-2 md:opacity-0 md:group-hover/card:opacity-100 focus-within:opacity-100"
                       >
-                        {/* div con tabIndex (no <button>) para que el menú también se abra en Safari de iPhone */}
-                        <div tabIndex={0} role="button" className="btn btn-xs btn-square btn-ghost bg-base-100" title="Acciones" aria-label="Acciones">
-                          <IconoPuntos className="size-4" />
-                        </div>
-                        <ul tabIndex={0} className="dropdown-content menu menu-sm bg-base-100 border border-base-300 rounded-box shadow-lg w-44 z-30">
-                          <li className="menu-title">Mover a</li>
-                          {columnas.filter((e) => e.value !== p.estado).map((e) => (
-                            <li key={e.value}>
-                              <button onClick={() => { cerrarMenu(); onMover(p.id, e.value) }}>
-                                <span className={`size-2 rounded-full ${e.punto.className}`} style={e.punto.style} />
-                                {e.label}
-                              </button>
-                            </li>
-                          ))}
-                          <li className="mt-1 border-t border-base-300 pt-1">
-                            <button onClick={() => { cerrarMenu(); onEditar(p) }}>Abrir</button>
-                          </li>
-                          <li>
-                            <button className="text-error" onClick={() => { cerrarMenu(); onBorrar(p) }}>Eliminar</button>
-                          </li>
-                        </ul>
+                        <BotonMenuTarea p={p} columnas={columnas} onMover={onMover} onAbrir={() => onEditar(p)} onBorrar={onBorrar} />
                       </div>
 
                       <h3 className={`text-sm font-medium leading-5 pr-6 ${p.estado === 'hecho' ? 'text-base-content/60' : ''}`}>
@@ -447,6 +479,7 @@ export default function Tablero({ proyectos, columnas = columnasDe(), onEditarCo
           })}
         </div>
       </div>
+      )}
 
       {fantasma && (
         <div
@@ -457,11 +490,11 @@ export default function Tablero({ proyectos, columnas = columnasDe(), onEditarCo
         </div>
       )}
 
-      <Minimapa
+      {vistaActual.value === 'columnas' && <Minimapa
         columnas={columnas.map((col) => visibles.filter((p) => p.estado === col.value).length)}
         ventana={ventana}
         scrollRef={scrollRef}
-      />
+      />}
     </div>
   )
 }
@@ -506,30 +539,5 @@ function Minimapa({ columnas, ventana, scrollRef }) {
         />
       </div>
     </div>
-  )
-}
-
-// Etiqueta con la asignatura (cada una con su color) y el icono de Classroom/Moodle si viene de ahí
-function EtiquetaOrigen({ proyecto }) {
-  const origen = integracionDe(proyecto)
-  const asignatura = asignaturaDe(proyecto)
-  if (!asignatura && !origen) return null
-  const Icono = origen?.Icono
-  if (!asignatura)
-    return (
-      <span className={`mt-2 inline-flex max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${origen.color}`}>
-        <Icono className="size-3.5 shrink-0" />
-        <span className="truncate">{origen.corto}</span>
-      </span>
-    )
-  return (
-    <span
-      className="mt-2 inline-flex max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium"
-      style={colorAsignatura(asignatura).etiqueta}
-      title={origen ? `${asignatura} · ${origen.nombre}` : asignatura}
-    >
-      {Icono ? <Icono className="size-3.5 shrink-0" /> : <span className="size-1.5 shrink-0 rounded-full bg-current" />}
-      <span className="truncate">{asignatura}</span>
-    </span>
   )
 }

@@ -4,6 +4,30 @@
 
 export const NOVEDADES = [
   {
+    id: 32,
+    fecha: '2026-12-22',
+    tipo: 'nuevo',
+    titulo: 'Cinco formas de ver cada tablero',
+    texto:
+      'En el tablero, pulsa “Vista” y elige entre columnas, lista, tabla, tarjetas o fechas. Cada tablero recuerda la suya: puedes tener el personal en lista y una tabla compartida en columnas. Solo cambia lo que ves tú, no lo que ven los demás miembros.',
+  },
+  {
+    id: 31,
+    fecha: '2026-12-22',
+    tipo: 'cambio',
+    titulo: 'El chat pasa a ser del plan Pro',
+    texto:
+      'Para leer y escribir en el chat de las tablas compartidas ahora hace falta Sarflow Pro. Los mensajes anteriores no se borran: los volverás a ver al hacerte Pro. Los comentarios de las tareas siguen siendo gratis.',
+  },
+  {
+    id: 30,
+    fecha: '2026-12-22',
+    tipo: 'nuevo',
+    titulo: 'Calendario con todas tus tareas',
+    texto:
+      'En el menú tienes un nuevo apartado Calendario con las tareas de tu tablero personal y de tus tablas compartidas, cada una en su fecha. Arriba puedes elegir ver todas, solo las personales o solo las compartidas, por mes o por semana. Arrastra una tarea a otro día para cambiar su fecha o pulsa + en un día para crear una nueva.',
+  },
+  {
     id: 29,
     fecha: '2026-11-30',
     tipo: 'nuevo',

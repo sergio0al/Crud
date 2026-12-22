@@ -228,7 +228,7 @@ export default function Configuracion({ usuario, onActualizarUsuario, integracio
         </div>
       </Tarjeta>
 
-      <Tarjeta titulo="Mensajes del chat" descripcion="Avisos de los mensajes nuevos de tus tablas compartidas, estés en el apartado que estés. Se guarda en tu cuenta.">
+      <Tarjeta titulo={titPro('Mensajes del chat')} descripcion="Avisos de los mensajes nuevos de tus tablas compartidas, estés en el apartado que estés. Se guarda en tu cuenta.">
         <ul className="divide-y divide-base-300">
           <Interruptor titulo="Aviso en la app" texto="Un recuadro arriba a la derecha con el mensaje; al pulsarlo se abre el chat."
             activo={avisos.chatAviso} onCambiar={(v) => cambiarAviso('chatAviso', v)} />

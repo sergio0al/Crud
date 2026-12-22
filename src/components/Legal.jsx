@@ -111,8 +111,8 @@ function Terminos() {
       <P>Sarflow permite organizar tareas en un tablero personal y en tablas compartidas, con chat, comentarios e integraciones. Para usarlo hay que crear una cuenta y aceptar estos términos.</P>
       <H>Planes</H>
       <L>
-        <li><strong>Gratis:</strong> tablero personal sin límite, 1 tabla compartida propia con hasta 3 miembros, chat, comentarios, integraciones y avisos.</li>
-        <li><strong>Pro:</strong> tablas compartidas y miembros sin límite, foto en las tablas y temas personalizados. Cuesta {PRECIOS.mensual} al mes o {PRECIOS.anual} al año, IVA incluido.</li>
+        <li><strong>Gratis:</strong> tablero personal sin límite, 1 tabla compartida propia con hasta 3 miembros, comentarios, integraciones y avisos.</li>
+        <li><strong>Pro:</strong> tablas compartidas y miembros sin límite, chat en las tablas compartidas, foto en las tablas y temas personalizados. Cuesta {PRECIOS.mensual} al mes o {PRECIOS.anual} al año, IVA incluido.</li>
       </L>
       <H>Pago, renovación y cancelación</H>
       <P>El plan Pro se paga por adelantado con Stripe y se renueva automáticamente al final de cada periodo, hasta que lo canceles. Puedes cancelarlo cuando quieras desde Configuración → Plan → Gestionar suscripción: seguirás siendo Pro hasta el final del periodo ya pagado y no se te volverá a cobrar. Si cambia el precio, te avisaremos antes de la siguiente renovación.</P>

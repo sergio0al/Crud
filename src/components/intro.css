@@ -1,0 +1,76 @@
+/* Pantalla de carga con el logo: todo bajo .intro para no tocar nada más */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: hidden;
+  background: #182b35;
+  transition: opacity 0.5s ease;
+}
+
+.intro--saliendo {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Logo vertical (896×1200), limitado por alto para que no se corte en horizontal */
+.intro__svg {
+  display: block;
+  width: min(clamp(240px, 48vw, 480px), 84vw, calc(78vh * 0.7467));
+  width: min(clamp(240px, 48vw, 480px), 84vw, calc(78dvh * 0.7467));
+  height: auto;
+  overflow: visible;
+}
+
+@media (max-width: 500px) {
+  .intro__svg {
+    width: min(84vw, calc(78vh * 0.7467));
+    width: min(84vw, calc(78dvh * 0.7467));
+  }
+}
+
+.intro__controles {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 8px;
+}
+
+.intro__btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(250, 246, 249, 0.08);
+  color: rgba(250, 246, 249, 0.72);
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.intro__btn:hover:not(:disabled) {
+  background: rgba(250, 246, 249, 0.16);
+  color: #faf6f9;
+}
+
+.intro__btn:focus-visible {
+  outline: 2px solid #faf6f9;
+  outline-offset: 2px;
+}
+
+.intro__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.intro__btn svg {
+  width: 16px;
+  height: 16px;
+}
