@@ -30,7 +30,7 @@ import { useAvisosChat } from './hooks/useAvisosChat'
 import { CabeceraTabla, InvitacionesRecibidas, ModalColumnas, ModalCompartir, ModalConfirmarTabla, ModalNombreTabla } from './components/TablasCompartidas'
 import { columnasDe } from './columnas'
 import { conVista, vistaDe } from './vistas'
-import Posit, { PositCargando } from './components/Posit'
+import { PositCargando } from './components/Posit'
 import TodoHecho from './components/TodoHecho'
 
 export default function App() {
@@ -263,12 +263,6 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
           <h1 className="text-lg font-semibold flex-1 truncate">
             {vista === 'resumen' ? `Hola, ${nombreCorto}` : vista === 'configuracion' ? 'Configuración' : vista === 'novedades' ? 'Novedades' : vista === 'calendario' ? 'Calendario' : vista === 'usuarios' ? 'Usuarios' : tableroActual ? tableroActual.nombre : 'Tablero de proyectos'}
           </h1>
-          {(vista === 'resumen' || enTablero) && (
-            /* Pósit sentado en el borde de la barra, con las piernas colgando */
-            <div className="posit-rincon pointer-events-none relative z-10 w-18 shrink-0 self-stretch">
-              <Posit gesto="sentado" suelo={false} className="absolute left-0 top-full w-18" />
-            </div>
-          )}
           <button className="btn btn-primary hidden md:inline-flex h-10" onClick={() => nuevo()}>
             <IconoMas className="size-4" />
             <span className="hidden sm:inline">Nuevo proyecto</span>

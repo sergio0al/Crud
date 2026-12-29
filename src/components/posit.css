@@ -113,14 +113,13 @@
   100% { transform: translate(var(--x), calc(var(--y) + 70px)) rotate(420deg); opacity: 0; }
 }
 
-/* El pequeño de la barra de arriba: se sienta justo en el borde (154 de 212 del dibujo), se mueve más
-   despacio para no distraer y se quita si en la pantalla ya hay otro Pósit grande */
+/* El pequeño del menú lateral: se sienta justo en el borde (154 de 212 del dibujo) y se mueve más
+   despacio para no distraer */
 .posit-rincon .posit { transform: translateY(-72.6%); }
 .posit-rincon .posit-mi, .posit-rincon .posit-md, .posit-rincon .posit-ri, .posit-rincon .posit-rd { animation-duration: 4.8s; }
 .posit-rincon .posit-md { animation-delay: -2.4s; }
 .posit-rincon .posit-rd { animation-delay: -2.1s; }
 .posit-rincon .posit-torso, .posit-rincon .posit-mirada { animation-duration: 14s; }
-body:has(main .posit) .posit-rincon { display: none; }
 
 /* Entra con un pequeño rebote */
 .posit-entra { animation: posit-entra 0.45s cubic-bezier(0.34, 1.4, 0.64, 1) both; }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Avatar from './Avatar'
 import { InsigniaPro } from './Pro'
+import Posit from './Posit'
 import { PRECIOS } from '../plan'
 import { IconoCerrar, IconoAjustes, IconoCalendario, IconoCasa, IconoPosit, IconoMas, IconoNovedades, IconoSalir, IconoTablero, IconoUsuarios } from './Iconos'
 import { IconoTabla } from './TablasCompartidas'
@@ -148,22 +149,28 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
         </div>
       </nav>
 
-      {plan && !plan.cargando && (!plan.esPro || FORZAR_AVISO) && <AvisoPro plan={plan} onPro={onPro} />}
-
-      <div className="border-t border-base-300 p-3 md:px-4 flex items-center gap-3">
-        <Avatar nombre={usuario.nombre} foto={usuario.foto} className="size-9 text-sm" />
-        <div className="hidden md:block flex-1 min-w-0 leading-tight">
-          <p className="text-sm truncate">{usuario.nombre}</p>
-          <p className="text-xs text-base-content/60 truncate">{owner ? 'Owner' : usuario.email}</p>
+      {/* Pósit se sienta en el borde de lo que haya abajo: el aviso de Pro o la línea del usuario */}
+      <div className="relative">
+        <div className="posit-rincon pointer-events-none absolute right-6 top-0 z-10">
+          <Posit gesto="sentado" suelo={false} className="w-18" />
         </div>
-        <button
-          onClick={onSalir}
-          className="hidden md:grid btn btn-ghost btn-sm btn-square"
-          title="Cerrar sesión"
-          aria-label="Cerrar sesión"
-        >
-          <IconoSalir className="size-[18px]" />
-        </button>
+        {plan && !plan.cargando && (!plan.esPro || FORZAR_AVISO) && <AvisoPro plan={plan} onPro={onPro} />}
+
+        <div className="border-t border-base-300 p-3 md:px-4 flex items-center gap-3">
+          <Avatar nombre={usuario.nombre} foto={usuario.foto} className="size-9 text-sm" />
+          <div className="hidden md:block flex-1 min-w-0 leading-tight">
+            <p className="text-sm truncate">{usuario.nombre}</p>
+            <p className="text-xs text-base-content/60 truncate">{owner ? 'Owner' : usuario.email}</p>
+          </div>
+          <button
+            onClick={onSalir}
+            className="hidden md:grid btn btn-ghost btn-sm btn-square"
+            title="Cerrar sesión"
+            aria-label="Cerrar sesión"
+          >
+            <IconoSalir className="size-[18px]" />
+          </button>
+        </div>
       </div>
     </aside>
   )
