@@ -115,20 +115,30 @@ export const IconoFlecha = (p) => (
   <svg viewBox="0 0 24 24" {...base} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 )
 
+// Cara de Pósit, sin fondo
+const CaraPosit = () => (
+  <>
+    <path d="M-50-49 49-51 52 20C38 26 28 36 23 52-2 48-28 50-52 53z" fill="#e9b949" />
+    <path d="M52 20C38 26 28 36 23 52 25 41 23 34 17 28 30 27 42 25 52 20z" fill="#f8e3a6" />
+    <g fill="#1c2b22">
+      <ellipse cx="-20" cy="-14" rx="7.5" ry="9.5" />
+      <ellipse cx="14" cy="-14" rx="7.5" ry="9.5" />
+    </g>
+    <path d="M-17 11q13 13 27-1" fill="none" stroke="#1c2b22" strokeWidth="8" strokeLinecap="round" />
+  </>
+)
+
 // Logo de Sarflow: la cara de Pósit (el mismo dibujo que public/favicon.svg). Verde fijo: con temas amarillos la nota no se vería
 export const IconoLogo = (p) => (
   <svg viewBox="0 0 32 32" aria-hidden="true" {...p}>
     <rect width="32" height="32" rx="9" fill="#1f3d2b" />
-    <g transform="translate(16 16) rotate(-4) scale(.23)">
-      <path d="M-50-49 49-51 52 20C38 26 28 36 23 52-2 48-28 50-52 53z" fill="#e9b949" />
-      <path d="M52 20C38 26 28 36 23 52 25 41 23 34 17 28 30 27 42 25 52 20z" fill="#f8e3a6" />
-      <g fill="#1c2b22">
-        <ellipse cx="-20" cy="-14" rx="7.5" ry="9.5" />
-        <ellipse cx="14" cy="-14" rx="7.5" ry="9.5" />
-      </g>
-      <path d="M-17 11q13 13 27-1" fill="none" stroke="#1c2b22" strokeWidth="8" strokeLinecap="round" />
-    </g>
+    <g transform="translate(16 16) rotate(-4) scale(.23)"><CaraPosit /></g>
   </svg>
+)
+
+// Solo la cara, para la cabecera del menú
+export const IconoPosit = (p) => (
+  <svg viewBox="-56 -56 112 112" aria-hidden="true" {...p}><g transform="rotate(-4)"><CaraPosit /></g></svg>
 )
 
 export const IconoGithub = (p) => (
