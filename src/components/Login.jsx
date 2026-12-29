@@ -101,7 +101,7 @@ export default function Login({ onEntrar }) {
             <IconoLogo className="size-10" />
             <NombreMarca className="h-6" />
           </h1>
-          <p className="mt-1 text-sm text-base-content/60">Tus tareas, en orden · by Sergio Alonso Rojals</p>
+          <p className="mt-1 text-sm text-base-content/60">Tus tareas, en orden</p>
         </div>
 
         {/* De pie sobre el borde del formulario */}

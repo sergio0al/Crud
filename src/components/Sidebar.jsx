@@ -24,8 +24,7 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
       <div className="flex items-center gap-3 h-16 px-5">
         <IconoLogo className="size-8 shrink-0" />
         <div className="hidden md:block leading-tight">
-          <NombreMarca className="h-3.5" />
-          <p className="mt-1 text-xs text-base-content/60">by Sergio Alonso</p>
+          <NombreMarca className="h-4" />
         </div>
       </div>
 
