@@ -115,16 +115,19 @@ export const IconoFlecha = (p) => (
   <svg viewBox="0 0 24 24" {...base} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 )
 
-// Logo de Sarflow: columnas de tablero que crecen y un check encima (usa el color principal del tema)
+// Logo de Sarflow: la cara de Pósit (el mismo dibujo que public/favicon.svg). Verde fijo: con temas amarillos la nota no se vería
 export const IconoLogo = (p) => (
   <svg viewBox="0 0 32 32" aria-hidden="true" {...p}>
-    <rect width="32" height="32" rx="9" fill="var(--color-primary)" />
-    <g fill="var(--color-primary-content)" opacity=".3">
-      <rect x="7" y="18" width="4.6" height="7" rx="2.3" />
-      <rect x="13.7" y="14" width="4.6" height="11" rx="2.3" />
-      <rect x="20.4" y="10" width="4.6" height="15" rx="2.3" />
+    <rect width="32" height="32" rx="9" fill="#1f3d2b" />
+    <g transform="translate(16 16) rotate(-4) scale(.23)">
+      <path d="M-50-49 49-51 52 20C38 26 28 36 23 52-2 48-28 50-52 53z" fill="#e9b949" />
+      <path d="M52 20C38 26 28 36 23 52 25 41 23 34 17 28 30 27 42 25 52 20z" fill="#f8e3a6" />
+      <g fill="#1c2b22">
+        <ellipse cx="-20" cy="-14" rx="7.5" ry="9.5" />
+        <ellipse cx="14" cy="-14" rx="7.5" ry="9.5" />
+      </g>
+      <path d="M-17 11q13 13 27-1" fill="none" stroke="#1c2b22" strokeWidth="8" strokeLinecap="round" />
     </g>
-    <path d="M8.5 15.5 13.5 20 24 8.5" fill="none" stroke="var(--color-primary-content)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 )
 

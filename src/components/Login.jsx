@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { LONGITUD_MINIMA, cambiarMiPassword, iniciarSesion, recuperarPassword, registrarse } from '../auth'
-import { IconoLogo } from './Iconos'
 import Modal from './Modal'
 import Posit from './Posit'
 
@@ -97,7 +96,6 @@ export default function Login({ onEntrar }) {
     <div className="min-h-screen bg-base-200 grid place-items-center p-4">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center gap-2 mb-4">
-          <IconoLogo className="size-12" />
           <h1 className="text-2xl font-bold tracking-tight">Sarflow</h1>
           <p className="-mt-1.5 text-sm text-base-content/60">Tus tareas, en orden · by Sergio Alonso Rojals</p>
         </div>

@@ -9,7 +9,7 @@ export const NOVEDADES = [
     tipo: 'nuevo',
     titulo: 'Te presentamos a Pósit',
     texto:
-      'Sarflow ya tiene personaje: una nota adhesiva que te saluda al entrar, se sienta en una esquina del Resumen y de tus tableros, busca contigo si no aparece una tarea y lo celebra cuando terminas todo lo pendiente.',
+      'Sarflow ya tiene personaje: una nota adhesiva que te saluda al entrar, se sienta en una esquina del Resumen y de tus tableros, busca contigo si no aparece una tarea y lo celebra cuando terminas todo lo pendiente. Y ahora también es el logo.',
   },
   {
     id: 32,
