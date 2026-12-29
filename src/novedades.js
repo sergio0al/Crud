@@ -4,6 +4,14 @@
 
 export const NOVEDADES = [
   {
+    id: 33,
+    fecha: '2026-12-29',
+    tipo: 'nuevo',
+    titulo: 'Te presentamos a Pósit',
+    texto:
+      'Sarflow ya tiene personaje: una nota adhesiva que te saluda al entrar, te acompaña cuando un tablero está vacío, busca contigo si no aparece una tarea y lo celebra cuando terminas todo lo pendiente.',
+  },
+  {
     id: 32,
     fecha: '2026-12-22',
     tipo: 'nuevo',

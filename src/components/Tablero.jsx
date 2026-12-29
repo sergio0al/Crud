@@ -6,6 +6,7 @@ import { clave } from '../hooks/useProyectos'
 import { asignaturaDe, colorAsignatura, listarAsignaturas } from '../asignaturas'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { VISTAS } from '../vistas'
+import Posit from './Posit'
 import { BotonMenuTarea, EtiquetaOrigen, cerrarMenu, formatearFecha } from './Tarea'
 import { VistaFechas, VistaLista, VistaTabla, VistaTarjetas } from './VistasTablero'
 import {
@@ -337,13 +338,24 @@ export default function Tablero({ vista = 'columnas', onVista, proyectos, column
         )}
       </div>
 
+      {visibles.length === 0 && (
+        <div className="mx-4 mb-4 flex flex-col items-center rounded-xl border border-dashed border-base-300 px-4 py-6 text-center md:mx-8">
+          <Posit gesto={proyectos.length ? 'busca' : 'sentado'} className="w-32" />
+          <p className="mt-3 text-sm font-medium">{proyectos.length ? 'No encuentro ninguna tarea así' : 'Aquí no hay tareas todavía'}</p>
+          <p className="mt-1 text-xs text-base-content/60">
+            {proyectos.length ? 'Prueba con otra búsqueda o cambia los filtros.' : 'Crea la primera y empieza a organizarte.'}
+          </p>
+          {proyectos.length === 0 && (
+            <button className="btn btn-sm btn-primary mt-4" onClick={() => onNuevo()}>
+              <IconoMas className="size-4" /> Crear tarea
+            </button>
+          )}
+        </div>
+      )}
+
       {vistaActual.value !== 'columnas' ? (
         <div className="@container px-4 md:px-8 pb-28 md:pb-8">
-          {visibles.length === 0 && vistaActual.value !== 'lista' ? (
-            <p className="rounded-xl border border-dashed border-base-300 py-12 text-center text-sm text-base-content/60">
-              {proyectos.length ? 'Ninguna tarea coincide con los filtros.' : 'Aún no hay tareas en este tablero.'}
-            </p>
-          ) : vistaActual.value === 'lista' ? (
+          {visibles.length === 0 && vistaActual.value !== 'lista' ? null : vistaActual.value === 'lista' ? (
             <VistaLista {...propsVista} arrastrando={arrastrando} columnaSobre={columnaSobre} onPulsar={alPulsarTarjeta} onNuevo={onNuevo} />
           ) : vistaActual.value === 'tabla' ? (
             <VistaTabla {...propsVista} orden={orden} onOrden={setOrden} />
@@ -352,7 +364,7 @@ export default function Tablero({ vista = 'columnas', onVista, proyectos, column
           ) : (
             <VistaFechas {...propsVista} />
           )}
-          {vistaActual.value !== 'lista' && (
+          {vistaActual.value !== 'lista' && visibles.length > 0 && (
             <button
               onClick={() => onNuevo()}
               className="mt-3 flex h-9 w-full items-center justify-center gap-1 rounded-lg border border-dashed border-base-300 text-sm text-base-content/50 hover:bg-base-200/60 hover:text-base-content transition"

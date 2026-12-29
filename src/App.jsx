@@ -30,6 +30,8 @@ import { useAvisosChat } from './hooks/useAvisosChat'
 import { CabeceraTabla, InvitacionesRecibidas, ModalColumnas, ModalCompartir, ModalConfirmarTabla, ModalNombreTabla } from './components/TablasCompartidas'
 import { columnasDe } from './columnas'
 import { conVista, vistaDe } from './vistas'
+import { PositCargando } from './components/Posit'
+import TodoHecho from './components/TodoHecho'
 
 export default function App() {
   // Páginas legales: se ven sin iniciar sesión
@@ -70,7 +72,7 @@ function AppConSesion() {
   if (usuario === undefined)
     return (
       <div className="min-h-screen grid place-items-center bg-base-200">
-        <span className="loading loading-spinner loading-md text-base-content/50" />
+        <PositCargando />
       </div>
     )
   if (!usuario) return <Login onEntrar={setUsuario} />
@@ -202,6 +204,15 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
     onActualizarUsuario({ tema })
     actualizarPerfil(usuario.id, { tema }).catch(() => {}) // si falla, vale hasta recargar
   }
+  // Al terminar la última tarea pendiente de un tablero, Pósit lo celebra
+  const [celebra, setCelebra] = useState(null) // null | { id, tablero }
+  const finCelebra = useCallback(() => setCelebra(null), [])
+  const celebrarSiEsLaUltima = (id, estado) => {
+    const tarea = proyectos.find((p) => p.id === id)
+    if (estado !== 'hecho' || !tarea || tarea.estado === 'hecho') return
+    const quedan = proyectos.some((p) => p.tablero_id === tarea.tablero_id && p.id !== id && p.estado !== 'hecho')
+    if (!quedan) setCelebra({ id: Date.now(), tablero: tablas.tableros.find((t) => t.id === tarea.tablero_id)?.nombre })
+  }
   const [busqueda, setBusqueda] = useState('')
   const [panel, setPanel] = useState(null) // null | { id } | { nuevo: true, estado?, fecha?, tablero_id? }
   const [aBorrar, setABorrar] = useState(null)
@@ -313,7 +324,7 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
 
           {cargando ? (
             <div className="grid place-items-center py-24">
-              <span className="loading loading-spinner loading-md text-base-content/50" />
+              <PositCargando />
             </div>
           ) : vista === 'usuarios' ? (
             <Usuarios usuario={usuario} />
@@ -362,7 +373,10 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
                 busqueda={busqueda}
                 onBusqueda={setBusqueda}
                 buscadorMovil={buscadorMovil}
-                onMover={moverA}
+                onMover={(id, estado) => {
+                  celebrarSiEsLaUltima(id, estado)
+                  moverA(id, estado)
+                }}
                 onAbrir={(id) => setPanel({ id })}
                 onNuevo={nuevo}
                 onEditar={(p) => setPanel({ id: p.id })}
@@ -390,6 +404,8 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
         conteos={conteos}
         onNuevaTabla={nuevaTabla}
       />
+
+      {celebra && <TodoHecho key={celebra.id} tablero={celebra.tablero} onFin={finCelebra} />}
 
       {modalTabla?.tipo === 'columnas' && (
         <ModalColumnas
@@ -455,7 +471,10 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
               guardar({ ...datos, tablero_id: panel.tablero_id ?? null })
               cerrarPanel()
             }}
-            onActualizar={(campos) => editar(abierto.id, campos)}
+            onActualizar={(campos) => {
+              celebrarSiEsLaUltima(abierto.id, campos.estado)
+              editar(abierto.id, campos)
+            }}
             onBorrar={() => setABorrar(abierto)}
             onComentar={(texto) => comentar(abierto.id, texto)}
             onBorrarComentario={(cid) => borrarComentario(abierto.id, cid)}

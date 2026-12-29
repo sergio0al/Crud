@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { LONGITUD_MINIMA, cambiarMiPassword, iniciarSesion, recuperarPassword, registrarse } from '../auth'
 import { IconoLogo } from './Iconos'
 import Modal from './Modal'
+import Posit from './Posit'
 
 /** Al volver del enlace "recuperar contraseña" del correo: elegir la nueva */
 export function ModalNuevaPassword({ onCerrar }) {
@@ -55,6 +56,7 @@ export default function Login({ onEntrar }) {
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('') // mensaje de éxito (revisa tu correo…)
   const [enviando, setEnviando] = useState(false)
+  const [escribiendoClave, setEscribiendoClave] = useState(false) // Pósit cierra los ojos
 
   const cambiar = (e) => setForm({ ...form, [e.target.name]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const irA = (m) => {
@@ -94,12 +96,14 @@ export default function Login({ onEntrar }) {
   return (
     <div className="min-h-screen bg-base-200 grid place-items-center p-4">
       <div className="w-full max-w-sm">
-        <div className="flex flex-col items-center gap-2 mb-6">
+        <div className="flex flex-col items-center gap-2 mb-4">
           <IconoLogo className="size-12" />
           <h1 className="text-2xl font-bold tracking-tight">Sarflow</h1>
           <p className="-mt-1.5 text-sm text-base-content/60">Tus tareas, en orden · by Sergio Alonso Rojals</p>
         </div>
 
+        {/* De pie sobre el borde del formulario */}
+        <Posit gesto={escribiendoClave && modo !== 'recuperar' ? 'nomira' : 'saluda'} suelo={false} className="mx-auto -mb-1 w-28" />
         <form onSubmit={enviar} className="card bg-base-100 border border-base-300">
           <div className="card-body gap-3">
             <h2 className="text-lg font-semibold text-center">{titulo}</h2>
@@ -132,6 +136,7 @@ export default function Login({ onEntrar }) {
                   )}
                 </legend>
                 <input name="password" type="password" value={form.password} onChange={cambiar} className="input w-full"
+                  onFocus={() => setEscribiendoClave(true)} onBlur={() => setEscribiendoClave(false)}
                   placeholder={modo === 'registro' ? `Al menos ${LONGITUD_MINIMA} caracteres` : '••••'}
                   minLength={modo === 'registro' ? LONGITUD_MINIMA : undefined}
                   autoComplete={modo === 'registro' ? 'new-password' : 'current-password'} required />

@@ -3,6 +3,7 @@ import { ESTADOS, findOption } from '../constants'
 import { clave } from '../hooks/useProyectos'
 import { integracionDe } from '../integraciones'
 import { PREFERENCIAS_INICIALES } from '../notificaciones'
+import Posit from './Posit'
 import {
   IconoAjustes,
   IconoCarpeta,
@@ -99,7 +100,7 @@ export default function Resumen({ proyectos, todos = proyectos, cambios = [], ta
         {/* Próximas fechas */}
         <Tarjeta titulo="Próximas fechas" subtitulo="Proyectos sin terminar · Por fecha">
           {proximos.length === 0 ? (
-            <Vacio Icono={IconoReloj} titulo="Nada pendiente" texto="Los proyectos sin terminar aparecerán aquí." />
+            <Vacio gesto="sentado" titulo="Nada pendiente" texto={total ? 'Lo tienes todo hecho. Disfruta del descanso.' : 'Los proyectos sin terminar aparecerán aquí.'} />
           ) : (
             <ListaProyectos proyectos={proximos} onAbrir={onAbrir} hoy={hoy} />
           )}
@@ -169,10 +170,10 @@ function Tarjeta({ titulo, subtitulo, enlace, bajo, children }) {
   )
 }
 
-function Vacio({ Icono, titulo, texto, accion, onAccion }) {
+function Vacio({ Icono, gesto, titulo, texto, accion, onAccion }) {
   return (
     <div className="flex-1 flex flex-col items-center justify-center text-center py-8">
-      <Icono className="size-7 mb-3" />
+      {gesto ? <Posit gesto={gesto} className="mb-3 w-32" /> : <Icono className="size-7 mb-3" />}
       <p className="text-sm font-medium">{titulo}</p>
       <p className="text-xs text-base-content/60 mt-1 max-w-64">{texto}</p>
       {accion && (

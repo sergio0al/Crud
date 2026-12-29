@@ -1,0 +1,124 @@
+/* Pósit, el personaje de Sarflow. Es una marioneta: brazos y piernas de dos piezas que giran sobre
+   el hombro/codo y la cadera/rodilla. Cada gesto fija los ángulos (variables) y anima encima. */
+.posit {
+  --hi: 35deg; --ci: -70deg;   /* brazo izquierdo: hombro y codo */
+  --hd: -35deg; --cd: 70deg;   /* brazo derecho */
+  --mi: 0deg; --ri: 0deg;      /* pierna izquierda: muslo y rodilla */
+  --md: 0deg; --rd: 0deg;      /* pierna derecha */
+  --giro: 3deg;
+  overflow: visible;
+}
+.posit g { transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1); }
+.posit-hi { transform: rotate(var(--hi)); }
+.posit-ci { transform: rotate(var(--ci)); }
+.posit-hd { transform: rotate(var(--hd)); }
+.posit-cd { transform: rotate(var(--cd)); }
+.posit-mi { transform: rotate(var(--mi)); }
+.posit-ri { transform: rotate(var(--ri)); }
+.posit-md { transform: rotate(var(--md)); }
+.posit-rd { transform: rotate(var(--rd)); }
+.posit-torso { transform: rotate(var(--giro)); transform-origin: 120px 150px; }
+.posit-ojos { transform-box: fill-box; transform-origin: center; }
+.posit-esquina { transform-origin: 35px 34px; }
+
+/* Vida: respira, parpadea y se le mueve la esquina */
+.posit-respira { transform-origin: 120px 150px; animation: posit-respira 3.2s ease-in-out infinite; }
+.posit-ojos { animation: posit-parpadeo 4.6s infinite; }
+.posit-esquina { animation: posit-esquina 3.2s ease-in-out 0.2s infinite; }
+@keyframes posit-respira { 50% { transform: scale(1.012, 0.975); } }
+@keyframes posit-parpadeo { 0%, 44%, 48%, 52%, 100% { transform: scaleY(1); } 46%, 50% { transform: scaleY(0.08); } }
+@keyframes posit-esquina { 50% { transform: scale(0.84) rotate(-5deg); } }
+
+/* Saluda: dos tandas de saludo y descansa */
+.posit--saluda { --hd: -122deg; --cd: -48deg; }
+.posit--saluda .posit-cd { animation: posit-saluda 4s ease-in-out infinite; }
+.posit--saluda .posit-torso { animation: posit-ladea 4s ease-in-out infinite; }
+@keyframes posit-saluda {
+  0%, 44%, 100% { transform: rotate(-48deg); }
+  7%, 21%, 35% { transform: rotate(-82deg); }
+  14%, 28% { transform: rotate(-30deg); }
+}
+@keyframes posit-ladea { 0%, 52%, 100% { transform: rotate(3deg); } 10%, 36% { transform: rotate(-3deg); } }
+
+/* No mira: cierra los ojos y gira la cara mientras escribes la contraseña */
+.posit--nomira { --hd: -51deg; --cd: 98deg; --giro: -5deg; }
+.posit--nomira .posit-mirada { transform: translate(-13px, -5px); }
+
+/* Anda: ciclo de paso completo; el cuerpo baja en cada apoyo */
+.posit--anda { --giro: 6deg; }
+.posit--anda .posit-figura { animation: posit-paso 0.45s ease-in-out infinite; }
+.posit--anda .posit-mi, .posit--anda .posit-md { animation: posit-muslo 0.9s linear infinite; }
+.posit--anda .posit-ri, .posit--anda .posit-rd { animation: posit-rodilla 0.9s linear infinite; }
+.posit--anda .posit-hi, .posit--anda .posit-hd { animation: posit-brazo 0.9s ease-in-out infinite; }
+.posit--anda .posit-ci, .posit--anda .posit-cd { transform: rotate(-38deg); }
+.posit--anda .posit-md, .posit--anda .posit-rd, .posit--anda .posit-hi { animation-delay: -0.45s; }
+.posit--anda .posit-esquina { animation-duration: 0.45s; }
+.posit--anda .posit-suelo { stroke-dasharray: 26 14; animation: posit-suelo 0.4s linear infinite; }
+@keyframes posit-paso { 0%, 100% { transform: translateY(5px); } 50% { transform: translateY(0); } }
+@keyframes posit-muslo { 0%, 100% { transform: rotate(-26deg); } 25% { transform: rotate(0deg); } 50% { transform: rotate(24deg); } 75% { transform: rotate(-10deg); } }
+@keyframes posit-rodilla { 0%, 100% { transform: rotate(5deg); } 25% { transform: rotate(2deg); } 50% { transform: rotate(14deg); } 75% { transform: rotate(56deg); } }
+@keyframes posit-brazo { 0%, 100% { transform: rotate(34deg); } 50% { transform: rotate(-26deg); } }
+@keyframes posit-suelo { to { stroke-dashoffset: 40; } }
+
+/* Sentado en un borde, balanceando las piernas y mirando alrededor */
+.posit--sentado { --hi: 51deg; --ci: -68deg; --hd: -51deg; --cd: 68deg; --giro: 0deg; }
+.posit--sentado .posit-mi { animation: posit-balanceo 2.4s ease-in-out infinite; }
+.posit--sentado .posit-md { animation: posit-balanceo 2.4s ease-in-out -1.2s infinite; }
+.posit--sentado .posit-ri { animation: posit-arrastre 2.4s ease-in-out 0.16s infinite; }
+.posit--sentado .posit-rd { animation: posit-arrastre 2.4s ease-in-out -1.04s infinite; }
+.posit--sentado .posit-torso { animation: posit-mece 7s ease-in-out infinite; }
+.posit--sentado .posit-mirada { animation: posit-mirada 7s ease-in-out infinite; }
+@keyframes posit-balanceo { 0%, 100% { transform: rotate(5deg); } 50% { transform: rotate(-6deg); } }
+@keyframes posit-arrastre { 0%, 100% { transform: rotate(9deg); } 50% { transform: rotate(-7deg); } }
+@keyframes posit-mece { 0%, 30%, 100% { transform: rotate(0); } 40%, 60% { transform: rotate(3deg); } 72%, 90% { transform: rotate(-3deg); } }
+@keyframes posit-mirada { 0%, 30%, 100% { transform: none; } 38%, 60% { transform: translate(6px, -1px); } 70%, 90% { transform: translate(-6px, 1px); } }
+
+/* Busca con la lupa */
+.posit--busca { --hd: -78deg; --cd: -74deg; }
+.posit--busca .posit-hd { animation: posit-lupa 3.6s ease-in-out infinite; }
+.posit--busca .posit-torso { animation: posit-asoma 3.6s ease-in-out infinite; }
+.posit--busca .posit-mirada { animation: posit-escruta 3.6s ease-in-out infinite; }
+@keyframes posit-lupa { 0%, 100% { transform: rotate(-86deg); } 50% { transform: rotate(-58deg); } }
+@keyframes posit-asoma { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(6deg); } }
+@keyframes posit-escruta { 0%, 100% { transform: translate(5px, -3px); } 50% { transform: translate(7px, 4px); } }
+
+/* Celebra: coge impulso, salta, cae y rebota. Dos saltos y se queda contento */
+.posit--celebra { --hi: 143deg; --ci: 20deg; --hd: -143deg; --cd: -20deg; --giro: 0deg; }
+.posit--celebra .posit-figura { transform-origin: 120px 203px; animation: posit-salto 1.1s 0.15s 2 both; }
+.posit--celebra .posit-hi { animation: posit-alza-i 1.1s 0.15s 2 both; }
+.posit--celebra .posit-hd { animation: posit-alza-d 1.1s 0.15s 2 both; }
+.posit--celebra .posit-mi { animation: posit-encoge-mi 1.1s 0.15s 2 both; }
+.posit--celebra .posit-ri { animation: posit-encoge-ri 1.1s 0.15s 2 both; }
+.posit--celebra .posit-md { animation: posit-encoge-md 1.1s 0.15s 2 both; }
+.posit--celebra .posit-rd { animation: posit-encoge-rd 1.1s 0.15s 2 both; }
+.posit--celebra .posit-suelo { transform-origin: 120px 203px; animation: posit-sombra 1.1s 0.15s 2 both; }
+.posit--celebra .posit-confeti { animation: posit-confeti 1.5s cubic-bezier(0.15, 0.7, 0.4, 1) 0.45s both; }
+@keyframes posit-salto {
+  0%, 100% { transform: none; animation-timing-function: ease-out; }
+  20% { transform: scale(1.07, 0.88); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  50% { transform: translateY(-40px) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  74% { transform: scale(1.09, 0.86); animation-timing-function: ease-out; }
+  88% { transform: scale(0.985, 1.025); }
+}
+@keyframes posit-alza-i { 0%, 100% { transform: rotate(143deg); } 20% { transform: rotate(48deg); } 50% { transform: rotate(156deg); } 74% { transform: rotate(112deg); } }
+@keyframes posit-alza-d { 0%, 100% { transform: rotate(-143deg); } 20% { transform: rotate(-48deg); } 50% { transform: rotate(-156deg); } 74% { transform: rotate(-112deg); } }
+@keyframes posit-encoge-mi { 0%, 20%, 74%, 100% { transform: none; } 48% { transform: rotate(48deg); } }
+@keyframes posit-encoge-ri { 0%, 20%, 74%, 100% { transform: none; } 48% { transform: rotate(-78deg); } }
+@keyframes posit-encoge-md { 0%, 20%, 74%, 100% { transform: none; } 48% { transform: rotate(-48deg); } }
+@keyframes posit-encoge-rd { 0%, 20%, 74%, 100% { transform: none; } 48% { transform: rotate(78deg); } }
+@keyframes posit-sombra { 0%, 20%, 74%, 100% { transform: none; } 50% { transform: scaleX(0.6); } }
+@keyframes posit-confeti {
+  0% { transform: translate(120px, 90px) scale(0); opacity: 1; }
+  45% { transform: translate(var(--x), var(--y)) rotate(160deg); opacity: 1; }
+  100% { transform: translate(var(--x), calc(var(--y) + 70px)) rotate(420deg); opacity: 0; }
+}
+
+/* Entra con un pequeño rebote */
+.posit-entra { animation: posit-entra 0.45s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+.posit-espera { animation: posit-aparece 0.3s ease-out 0.25s both; } /* si carga enseguida, no llega a verse */
+@keyframes posit-aparece { from { opacity: 0; } }
+@keyframes posit-entra { from { opacity: 0; transform: translateY(14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .posit, .posit *, .posit-entra, .posit-espera { animation: none !important; transition: none !important; }
+}
