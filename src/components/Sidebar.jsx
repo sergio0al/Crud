@@ -3,7 +3,7 @@ import Avatar from './Avatar'
 import { InsigniaPro } from './Pro'
 import Posit from './Posit'
 import { PRECIOS } from '../plan'
-import { IconoCerrar, IconoAjustes, IconoCalendario, IconoCasa, IconoPosit, IconoMas, IconoNovedades, IconoSalir, IconoTablero, IconoUsuarios } from './Iconos'
+import { IconoCerrar, IconoAjustes, IconoCalendario, IconoCasa, IconoLogo, IconoMas, IconoNovedades, IconoSalir, IconoTablero, IconoUsuarios, NombreMarca } from './Iconos'
 import { IconoTabla } from './TablasCompartidas'
 
 const SECCIONES = [
@@ -22,10 +22,10 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
   return (
     <aside className="hidden md:flex flex-col w-60 shrink-0 border-r border-base-300 bg-base-100">
       <div className="flex items-center gap-3 h-16 px-5">
-        <IconoPosit className="size-8 shrink-0" />
+        <IconoLogo className="size-8 shrink-0" />
         <div className="hidden md:block leading-tight">
-          <p className="text-[15px] font-bold tracking-tight">Sarflow</p>
-          <p className="text-xs text-base-content/60">by Sergio Alonso</p>
+          <NombreMarca className="h-3.5" />
+          <p className="mt-1 text-xs text-base-content/60">by Sergio Alonso</p>
         </div>
       </div>
 

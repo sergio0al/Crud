@@ -3,12 +3,12 @@
  * y los devuelve en JSON para que la app los convierta en proyectos.
  * También mira en Classroom qué tareas has entregado, para pasarlas a Hecho.
  *
- * Instrucciones: en Sarflow, Integraciones → Classroom → «¿Cómo lo conecto?».
+ * Instrucciones: en Trazenda, Integraciones → Classroom → «¿Cómo lo conecto?».
  */
 
-// Clave del script: si lo copiaste con el botón de Sarflow, ya es la tuya y no hay que tocarla.
+// Clave del script: si lo copiaste con el botón de Trazenda, ya es la tuya y no hay que tocarla.
 // Si no, pon una tuya (al menos 16 letras y números): con la de ejemplo o una más corta el script no responde.
-// La misma clave va al final de la URL: ...?token=TU_CLAVE (Sarflow la añade sola).
+// La misma clave va al final de la URL: ...?token=TU_CLAVE (Trazenda la añade sola).
 const TOKEN = 'cambia-esta-clave';
 
 // Cuántos días hacia atrás buscar correos
@@ -48,7 +48,7 @@ function doGet(e) {
 
 /**
  * Peticiones POST de la app (el token va en la URL, igual que en doGet).
- * accion "correo": envía desde tu Gmail una notificación de Sarflow a un usuario de la app.
+ * accion "correo": envía desde tu Gmail una notificación de Trazenda a un usuario de la app.
  */
 function doPost(e) {
   if (!tokenValido(e)) {
@@ -67,16 +67,16 @@ function doPost(e) {
 function enviarCorreo(d) {
   const para = String(d.para || '').trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(para)) return { error: 'Dirección de correo no válida' };
-  GmailApp.sendEmail(para, String(d.asunto || 'Sarflow').slice(0, 200), String(d.texto || ''), {
+  GmailApp.sendEmail(para, String(d.asunto || 'Trazenda').slice(0, 200), String(d.texto || ''), {
     htmlBody: String(d.html || ''),
-    name: 'Sarflow',
+    name: 'Trazenda',
   });
   return { enviado: true };
 }
 
 // Para probar el envío desde el editor de Apps Script (te llega a ti mismo)
 function probarCorreo() {
-  Logger.log(enviarCorreo({ para: Session.getActiveUser().getEmail(), asunto: 'Sarflow: prueba', texto: 'Funciona.', html: '<p>Funciona.</p>' }));
+  Logger.log(enviarCorreo({ para: Session.getActiveUser().getEmail(), asunto: 'Trazenda: prueba', texto: 'Funciona.', html: '<p>Funciona.</p>' }));
 }
 
 /**

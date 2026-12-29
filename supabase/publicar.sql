@@ -1,5 +1,5 @@
 -- =====================================================================
--- Publicar Sarflow: registro abierto (cualquiera puede crearse una cuenta).
+-- Publicar Trazenda: registro abierto (cualquiera puede crearse una cuenta).
 -- Sustituye la restricción de seguridad.sql ("las cuentas las crea el owner").
 -- Pegar en Supabase → SQL Editor → Run, DESPUÉS de los demás scripts. Se puede ejecutar más de una vez.
 --

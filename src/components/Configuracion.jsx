@@ -76,7 +76,7 @@ export default function Configuracion({ usuario, onActualizarUsuario, integracio
             <h2 className="text-base font-semibold">Tu plan</h2>
             <p className="text-sm text-base-content/60">Gratis para siempre, o Pro para tablas sin límite y más.</p>
           </div>
-          <Tarjeta titulo="Plan" descripcion="El pago lo gestiona Stripe: Sarflow no ve ni guarda los datos de tu tarjeta.">
+          <Tarjeta titulo="Plan" descripcion="El pago lo gestiona Stripe: Trazenda no ve ni guarda los datos de tu tarjeta.">
             <PlanActual plan={plan} onMejorar={() => onPro()} />
           </Tarjeta>
         </>

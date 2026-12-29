@@ -21,7 +21,7 @@ export default function Novedades({ vistaAntes = 0 }) {
 
   return (
     <div className="p-4 md:p-8 max-w-3xl space-y-6">
-      <p className="text-sm text-base-content/60">Todo lo que ha ido cambiando en Sarflow, de lo más reciente a lo más antiguo.</p>
+      <p className="text-sm text-base-content/60">Todo lo que ha ido cambiando en Trazenda, de lo más reciente a lo más antiguo.</p>
 
       {dias.map((d) => (
         <section key={d.fecha}>

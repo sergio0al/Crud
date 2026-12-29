@@ -3,7 +3,7 @@
 La app crea un proyecto en **Por hacer** por cada correo de Classroom de **"Nueva tarea"** que te llegue a Gmail.
 Para leer tu Gmail se usa un pequeño script de Google (gratis, se ejecuta en tu cuenta de Google).
 
-> **Lo más fácil:** en Sarflow, **Integraciones → Classroom → Copiar código**. El código ya lleva una clave tuya y, al pegar la URL, la app se la añade sola: puedes saltarte el paso 4 de abajo y el de añadir `?token=` a la URL.
+> **Lo más fácil:** en Trazenda, **Integraciones → Classroom → Copiar código**. El código ya lleva una clave tuya y, al pegar la URL, la app se la añade sola: puedes saltarte el paso 4 de abajo y el de añadir `?token=` a la URL.
 
 ## 1. Crear el script
 
@@ -67,7 +67,7 @@ Para activarlo hace falta:
 ## Tareas entregadas → Hecho
 
 En cada sincronización el script también mira en Classroom qué tareas has **entregado** (o te ha devuelto el
-profesor). Si alguna está en Sarflow sin terminar, pasa sola a **Hecho**. Se reconocen por el enlace de la tarea
+profesor). Si alguna está en Trazenda sin terminar, pasa sola a **Hecho**. Se reconocen por el enlace de la tarea
 y, si no, por el título y el curso. Solo afecta a las tareas de tu tablero personal.
 
 Para activarlo:

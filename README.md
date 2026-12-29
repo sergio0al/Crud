@@ -1,4 +1,4 @@
-# Sarflow
+# Trazenda
 
 Tablero de tareas y proyectos: tablero personal, tablas compartidas con chat en tiempo real, comentarios, avisos e integración con Google Classroom, Moodle y GitHub. Gratis, con un plan **Pro** opcional.
 

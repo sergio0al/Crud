@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { LONGITUD_MINIMA, cambiarMiPassword, iniciarSesion, recuperarPassword, registrarse } from '../auth'
 import Modal from './Modal'
 import Posit from './Posit'
+import { IconoLogo, NombreMarca } from './Iconos'
 
 /** Al volver del enlace "recuperar contraseña" del correo: elegir la nueva */
 export function ModalNuevaPassword({ onCerrar }) {
@@ -96,8 +97,11 @@ export default function Login({ onEntrar }) {
     <div className="min-h-screen bg-base-200 grid place-items-center p-4">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center gap-2 mb-4">
-          <h1 className="text-2xl font-bold tracking-tight">Sarflow</h1>
-          <p className="-mt-1.5 text-sm text-base-content/60">Tus tareas, en orden · by Sergio Alonso Rojals</p>
+          <h1 className="flex items-center gap-3">
+            <IconoLogo className="size-10" />
+            <NombreMarca className="h-6" />
+          </h1>
+          <p className="mt-1 text-sm text-base-content/60">Tus tareas, en orden · by Sergio Alonso Rojals</p>
         </div>
 
         {/* De pie sobre el borde del formulario */}

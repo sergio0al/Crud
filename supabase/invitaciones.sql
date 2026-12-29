@@ -7,7 +7,7 @@
 --
 -- Ahora:
 --   - invitar_a_tablero solo apunta una invitación para ese CORREO. Responde igual exista la cuenta
---     o no (no confirma quién usa Sarflow) y el propietario solo ve el correo que escribió.
+--     o no (no confirma quién usa Trazenda) y el propietario solo ve el correo que escribió.
 --   - La persona ve la invitación al entrar (con el nombre de la tabla y de quien invita) y decide:
 --     aceptar_invitacion la mete en la tabla; si la rechaza, se borra.
 --   - Hasta aceptar no es miembro: no ve la tabla, no aparece en la lista y no le llegan avisos.

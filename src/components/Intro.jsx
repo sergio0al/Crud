@@ -149,7 +149,7 @@ export default function Intro({ listo, onFin }) {
   const sinControles = estatico || !cargado || saliendo
 
   return (
-    <div ref={seccion} className={`intro${saliendo ? ' intro--saliendo' : ''}`} role="status" aria-label="Cargando Sarflow">
+    <div ref={seccion} className={`intro${saliendo ? ' intro--saliendo' : ''}`} role="status" aria-label="Cargando Trazenda">
       <svg className="intro__svg" viewBox="0 0 896 1200" role="img" aria-label="Logo completo: dibujo de un chico de pelo rizado y ojos azules">
         <defs>
           <clipPath id={clipId}>

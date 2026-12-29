@@ -1,4 +1,4 @@
-/* Pósit, el personaje de Sarflow. Es una marioneta: brazos y piernas de dos piezas que giran sobre
+/* Pósit, el personaje de Trazenda. Es una marioneta: brazos y piernas de dos piezas que giran sobre
    el hombro/codo y la cadera/rodilla. Cada gesto fija los ángulos (variables) y anima encima. */
 .posit {
   --hi: 35deg; --ci: -70deg;   /* brazo izquierdo: hombro y codo */

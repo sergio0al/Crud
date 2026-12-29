@@ -4,12 +4,19 @@
 
 export const NOVEDADES = [
   {
+    id: 34,
+    fecha: '2026-12-29',
+    tipo: 'cambio',
+    titulo: 'Sarflow ahora se llama Trazenda',
+    texto: 'Nuevo nombre, de «trazar» y «agenda», y nuevo logo. Tu cuenta, tus tareas y tus tablas siguen igual.',
+  },
+  {
     id: 33,
     fecha: '2026-12-29',
     tipo: 'nuevo',
     titulo: 'Te presentamos a Pósit',
     texto:
-      'Sarflow ya tiene personaje: una nota adhesiva que te saluda al entrar, se sienta en el menú, encima de tu nombre, busca contigo si no aparece una tarea y lo celebra cuando terminas todo lo pendiente. Y ahora también es el logo.',
+      'Trazenda ya tiene personaje: una nota adhesiva que te saluda al entrar, se sienta en el menú, encima de tu nombre, busca contigo si no aparece una tarea y lo celebra cuando terminas todo lo pendiente.',
   },
   {
     id: 32,
@@ -25,7 +32,7 @@ export const NOVEDADES = [
     tipo: 'cambio',
     titulo: 'El chat pasa a ser del plan Pro',
     texto:
-      'Para leer y escribir en el chat de las tablas compartidas ahora hace falta Sarflow Pro. Los mensajes anteriores no se borran: los volverás a ver al hacerte Pro. Los comentarios de las tareas siguen siendo gratis.',
+      'Para leer y escribir en el chat de las tablas compartidas ahora hace falta Trazenda Pro. Los mensajes anteriores no se borran: los volverás a ver al hacerte Pro. Los comentarios de las tareas siguen siendo gratis.',
   },
   {
     id: 30,
@@ -39,7 +46,7 @@ export const NOVEDADES = [
     id: 29,
     fecha: '2026-11-30',
     tipo: 'nuevo',
-    titulo: 'Sarflow Pro',
+    titulo: 'Trazenda Pro',
     texto:
       'Ya puedes crear tu cuenta tú mismo y hay un plan Pro de 2,99 € al mes (o 29,99 € al año): tablas compartidas y miembros sin límite, foto en las tablas y temas a tu gusto. Todo lo demás sigue gratis. Lo encontrarás en Configuración → Plan.',
   },
@@ -95,7 +102,7 @@ export const NOVEDADES = [
     fecha: '2026-11-28',
     tipo: 'nuevo',
     titulo: 'Novedades',
-    texto: 'Esta misma sección: aquí verás todo lo que va cambiando en Sarflow. Un punto en el menú te avisa cuando hay algo nuevo.',
+    texto: 'Esta misma sección: aquí verás todo lo que va cambiando en Trazenda. Un punto en el menú te avisa cuando hay algo nuevo.',
   },
   {
     id: 21,
@@ -147,7 +154,7 @@ export const NOVEDADES = [
     fecha: '2026-11-27',
     tipo: 'mejora',
     titulo: 'Las entregas de Classroom pasan solas a Hecho',
-    texto: 'Cuando entregas una tarea en Google Classroom, en Sarflow se mueve sola a Hecho.',
+    texto: 'Cuando entregas una tarea en Google Classroom, en Trazenda se mueve sola a Hecho.',
   },
   {
     id: 14,

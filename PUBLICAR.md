@@ -1,6 +1,6 @@
-# Publicar Sarflow (con plan Pro)
+# Publicar Trazenda (con plan Pro)
 
-Guía para poner Sarflow en internet con registro abierto y el plan **Pro** (2,99 €/mes o 29,99 €/año) cobrado con **Stripe**.
+Guía para poner Trazenda en internet con registro abierto y el plan **Pro** (2,99 €/mes o 29,99 €/año) cobrado con **Stripe**.
 
 - **Web:** Vercel (gratis), que publica la carpeta `dist` cada vez que subes cambios a GitHub.
 - **Datos, usuarios y funciones:** Supabase.
@@ -67,7 +67,7 @@ npx supabase functions deploy stripe-webhook --no-verify-jwt
 ## 2. Stripe
 
 1. Crea una cuenta en <https://dashboard.stripe.com> y deja activado **Modo de prueba**.
-2. **Catálogo de productos → Añadir producto:** «Sarflow Pro», con dos precios recurrentes:
+2. **Catálogo de productos → Añadir producto:** «Trazenda Pro», con dos precios recurrentes:
    - 2,99 EUR **mensual**
    - 29,99 EUR **anual**
 

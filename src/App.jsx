@@ -499,7 +499,7 @@ function Escritorio({ usuario, onSalir, onActualizarUsuario }) {
         <div className="toast toast-center md:toast-end bottom-20 md:bottom-4 z-[1000]">
           <div role="status" className={`alert border-0 text-sm shadow-lg ${vueltaPago === 'ok' ? 'alert-success' : 'bg-neutral text-neutral-content'}`}>
             {vueltaPago === 'ok' ? (
-              '¡Ya eres Pro! Gracias por apoyar Sarflow.'
+              '¡Ya eres Pro! Gracias por apoyar Trazenda.'
             ) : (
               <>
                 <span className="loading loading-spinner loading-xs" /> Confirmando el pago…

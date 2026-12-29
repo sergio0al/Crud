@@ -320,8 +320,8 @@ export function ModalCompartir({ tablero, usuarioId, api, onCerrar, esPro = true
     setEnviando(true)
     try {
       await api.invitar(tablero.id, correo)
-      // Mismo mensaje tenga cuenta o no: la app no dice qué correos usan Sarflow
-      setAviso(`Invitación enviada a ${correo.trim().toLowerCase()}. Si tiene cuenta, la verá al entrar en Sarflow y tendrá que aceptarla.`)
+      // Mismo mensaje tenga cuenta o no: la app no dice qué correos usan Trazenda
+      setAviso(`Invitación enviada a ${correo.trim().toLowerCase()}. Si tiene cuenta, la verá al entrar en Trazenda y tendrá que aceptarla.`)
       setCorreo('')
       await cargar()
     } catch (err) {

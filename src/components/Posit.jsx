@@ -1,6 +1,6 @@
 import './posit.css'
 
-// El personaje de Sarflow: una nota adhesiva. Los movimientos están en posit.css.
+// El personaje de Trazenda: una nota adhesiva. Los movimientos están en posit.css.
 const TINTA = '#1c2b22'
 const CONFETI = [[34, 40, '#2f6b48'], [70, 6, '#c8733a'], [104, -14, '#e9b949'], [142, -10, '#3b6fd8'], [176, 10, '#2f6b48'], [208, 44, '#c8733a'], [22, 84, '#3b6fd8'], [220, 88, '#e9b949']]
 

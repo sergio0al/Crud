@@ -1,6 +1,6 @@
 // Páginas legales: /aviso-legal, /privacidad, /terminos y /cookies (se ven sin iniciar sesión).
 // Los datos del titular están en src/legal.js (plantilla: complétalos antes de publicar).
-import { IconoLogo } from './Iconos'
+import { IconoLogo, NombreMarca } from './Iconos'
 import { PRECIOS } from '../plan'
 import { DATOS, DATOS_PENDIENTES, RUTAS_LEGALES } from '../legal'
 
@@ -13,7 +13,7 @@ export default function Legal({ ruta }) {
     <div className="min-h-screen bg-base-200">
       <header className="border-b border-base-300 bg-base-100">
         <div className="max-w-3xl mx-auto flex items-center gap-3 px-4 h-14">
-          <a href="/" className="flex items-center gap-2 font-semibold"><IconoLogo className="size-7" /> Sarflow</a>
+          <a href="/" className="flex items-center gap-2 font-semibold"><IconoLogo className="size-7" /> <NombreMarca className="h-3.5" /></a>
           <nav className="ml-auto flex flex-wrap gap-x-4 text-sm text-base-content/60">
             {Object.entries(RUTAS_LEGALES).map(([r, p]) => (
               <a key={r} href={r} className={`link link-hover ${r === ruta ? 'text-base-content font-medium' : ''}`}>{p.corto}</a>
@@ -56,12 +56,12 @@ function AvisoLegal() {
   return (
     <>
       <H>Datos del titular</H>
-      <P>En cumplimiento de la Ley 34/2002, de servicios de la sociedad de la información y de comercio electrónico (LSSI-CE), se informa de los datos del titular de {DATOS.web} («Sarflow»):</P>
+      <P>En cumplimiento de la Ley 34/2002, de servicios de la sociedad de la información y de comercio electrónico (LSSI-CE), se informa de los datos del titular de {DATOS.web} («Trazenda»):</P>
       <Titular />
       <H>Objeto</H>
-      <P>Sarflow es una aplicación web para organizar tareas y proyectos, individualmente o en tablas compartidas con otras personas. Ofrece un plan gratuito y un plan de pago («Pro»), regulados en los Términos de uso y contratación.</P>
+      <P>Trazenda es una aplicación web para organizar tareas y proyectos, individualmente o en tablas compartidas con otras personas. Ofrece un plan gratuito y un plan de pago («Pro»), regulados en los Términos de uso y contratación.</P>
       <H>Propiedad intelectual</H>
-      <P>El diseño, el código y la marca Sarflow pertenecen a su titular. Los contenidos que cada usuario crea (tareas, comentarios, mensajes, fotos) son suyos; nos da permiso solo para guardarlos y mostrarlos dentro del servicio.</P>
+      <P>El diseño, el código y la marca Trazenda pertenecen a su titular. Los contenidos que cada usuario crea (tareas, comentarios, mensajes, fotos) son suyos; nos da permiso solo para guardarlos y mostrarlos dentro del servicio.</P>
       <H>Responsabilidad</H>
       <P>Se procura que el servicio funcione sin interrupciones y sin errores, pero no se puede garantizar. El titular no responde del contenido que publiquen los usuarios ni de los servicios de terceros enlazados o conectados (Google Classroom, Moodle, GitHub…).</P>
       <H>Legislación aplicable</H>
@@ -99,7 +99,7 @@ function Privacidad() {
       <H>Tus derechos</H>
       <P>Puedes pedir acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a {DATOS.correo}. Si crees que no se han respetado, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</P>
       <H>Menores</H>
-      <P>Para usar Sarflow hay que tener al menos 14 años. Si eres menor de esa edad, necesitas el consentimiento de tu madre, padre o tutor.</P>
+      <P>Para usar Trazenda hay que tener al menos 14 años. Si eres menor de esa edad, necesitas el consentimiento de tu madre, padre o tutor.</P>
     </>
   )
 }
@@ -108,7 +108,7 @@ function Terminos() {
   return (
     <>
       <H>El servicio</H>
-      <P>Sarflow permite organizar tareas en un tablero personal y en tablas compartidas, con chat, comentarios e integraciones. Para usarlo hay que crear una cuenta y aceptar estos términos.</P>
+      <P>Trazenda permite organizar tareas en un tablero personal y en tablas compartidas, con chat, comentarios e integraciones. Para usarlo hay que crear una cuenta y aceptar estos términos.</P>
       <H>Planes</H>
       <L>
         <li><strong>Gratis:</strong> tablero personal sin límite, 1 tabla compartida propia con hasta 3 miembros, comentarios, integraciones y avisos.</li>
@@ -119,13 +119,13 @@ function Terminos() {
       <H>Derecho de desistimiento</H>
       <P>Como consumidor, tienes 14 días naturales desde la contratación para desistir. Al contratar Pro pides que el servicio empiece en ese momento; si desistes dentro del plazo, se te devolverá la parte proporcional al tiempo que quede, escribiendo a {DATOS.correo}.</P>
       <H>Uso aceptable</H>
-      <P>No se permite usar Sarflow para actividades ilegales, para acosar o suplantar a otras personas, para enviar spam ni para intentar acceder a datos de otros usuarios o saturar el servicio. Se podrá suspender la cuenta de quien lo haga.</P>
+      <P>No se permite usar Trazenda para actividades ilegales, para acosar o suplantar a otras personas, para enviar spam ni para intentar acceder a datos de otros usuarios o saturar el servicio. Se podrá suspender la cuenta de quien lo haga.</P>
       <H>Tu contenido</H>
       <P>Lo que creas es tuyo y eres responsable de ello. En las tablas compartidas, sus miembros pueden verlo y editarlo, y el propietario puede quitar miembros y borrar mensajes.</P>
       <H>Disponibilidad y responsabilidad</H>
       <P>El servicio se ofrece tal cual y puede tener interrupciones o cambios. Haz copia de lo que sea importante. La responsabilidad del titular se limita, salvo dolo o culpa grave, a lo pagado en los últimos 12 meses.</P>
       <H>Baja</H>
-      <P>Puedes dejar de usar Sarflow cuando quieras y pedir que se borre tu cuenta escribiendo a {DATOS.correo}.</P>
+      <P>Puedes dejar de usar Trazenda cuando quieras y pedir que se borre tu cuenta escribiendo a {DATOS.correo}.</P>
       <H>Ley y tribunales</H>
       <P>Se aplica la ley española. Si eres consumidor, puedes acudir a los tribunales de tu domicilio y a la plataforma europea de resolución de litigios en línea.</P>
     </>
@@ -136,7 +136,7 @@ function Cookies() {
   return (
     <>
       <H>Qué usamos</H>
-      <P>Sarflow no usa cookies de publicidad ni de analítica. Solo guarda en tu navegador (almacenamiento local) lo imprescindible para funcionar:</P>
+      <P>Trazenda no usa cookies de publicidad ni de analítica. Solo guarda en tu navegador (almacenamiento local) lo imprescindible para funcionar:</P>
       <L>
         <li>Tu sesión iniciada (Supabase), para no pedirte la contraseña en cada visita.</li>
         <li>Tus preferencias: tema, filtros del tablero, qué notificaciones y mensajes has visto.</li>

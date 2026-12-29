@@ -51,7 +51,7 @@ async function descifrar(valor: string) {
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, clave, datos))
 }
 
-// Envía un correo con el script de Google del owner (sale de su Gmail con el nombre "Sarflow")
+// Envía un correo con el script de Google del owner (sale de su Gmail con el nombre "Trazenda")
 async function enviarCorreo(urlScript: string | null, para: { email: string; nombre: string }, asunto: string, html: string) {
   if (!urlScript) throw new Error('El owner no tiene conectado el script de Google (Classroom)')
   let datos: { enviado?: boolean; error?: string }
@@ -89,17 +89,17 @@ function plantilla(nombre: string, avisos: { titulo: string; texto: string }[], 
     )
     .join('')
   const boton = appUrl
-    ? `<p style="margin:24px 0 0"><a href="${escapar(appUrl)}" style="background:#1f3d2b;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:14px;display:inline-block">Abrir Sarflow</a></p>`
+    ? `<p style="margin:24px 0 0"><a href="${escapar(appUrl)}" style="background:#1f3d2b;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:14px;display:inline-block">Abrir Trazenda</a></p>`
     : ''
   return `<!doctype html><html><body style="margin:0;background:#f6f6f4;font-family:Arial,Helvetica,sans-serif">
   <div style="max-width:560px;margin:0 auto;padding:24px">
     <div style="background:#fff;border:1px solid #e8e8e4;border-radius:12px;padding:24px">
-      <div style="font-size:18px;font-weight:700;color:#1c1d1a">Sarflow</div>
+      <div style="font-size:18px;font-weight:700;color:#1c1d1a">Trazenda</div>
       <p style="font-size:14px;color:#1c1d1a;margin:16px 0 4px">Hola${nombre ? ` ${escapar(nombre)}` : ''}, tienes ${avisos.length === 1 ? 'una novedad' : `${avisos.length} novedades`}:</p>
       <table style="width:100%;border-collapse:collapse">${filas}</table>
       ${boton}
     </div>
-    <p style="font-size:11px;color:#8a8b86;text-align:center;margin-top:16px">Puedes elegir qué avisos te llegan por correo en Sarflow → Configuración → Notificaciones.</p>
+    <p style="font-size:11px;color:#8a8b86;text-align:center;margin-top:16px">Puedes elegir qué avisos te llegan por correo en Trazenda → Configuración → Notificaciones.</p>
   </div></body></html>`
 }
 
@@ -129,7 +129,7 @@ Deno.serve(async (req) => {
   const config = async (clave: string) =>
     ((await admin.from('correo_config').select('valor').eq('clave', clave).maybeSingle()).data?.valor as string | undefined) ?? null
 
-  // Dirección de la app para el botón "Abrir Sarflow": la variable de entorno APP_URL manda;
+  // Dirección de la app para el botón "Abrir Trazenda": la variable de entorno APP_URL manda;
   // si no está, la que guardó el owner con su correo de prueba
   const direccionApp = async () => Deno.env.get('APP_URL') || (await config('app_url'))
 
@@ -155,7 +155,7 @@ Deno.serve(async (req) => {
       await enviarCorreo(
         await urlScript(),
         { email: perfil?.email ?? quien.user.email!, nombre: perfil?.nombre ?? '' },
-        'Sarflow: correo de prueba',
+        'Trazenda: correo de prueba',
         plantilla(perfil?.nombre ?? '', [{ titulo: 'Correo de prueba', texto: 'Si lees esto, las notificaciones por correo funcionan.' }], await direccionApp()),
       )
     } catch (err) {
@@ -195,7 +195,7 @@ Deno.serve(async (req) => {
         continue
       }
       const lista = avisos.map((a: any) => ({ titulo: a.proyectos?.titulo ?? 'Tarea', texto: a.texto }))
-      const asunto = lista.length === 1 ? `Sarflow: ${lista[0].titulo}` : `Sarflow: ${lista.length} novedades`
+      const asunto = lista.length === 1 ? `Trazenda: ${lista[0].titulo}` : `Trazenda: ${lista.length} novedades`
       try {
         await enviarCorreo(script, { email: perfil.email, nombre: perfil.nombre ?? '' }, asunto, plantilla(perfil.nombre ?? '', lista, appUrl))
         await admin.from('correos_pendientes').update({ enviado_en: new Date().toISOString(), error: null }).in('id', ids)

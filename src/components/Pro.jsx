@@ -87,7 +87,7 @@ export function ModalPro({ motivo, plan, onCerrar }) {
       <div className="flex items-start gap-3 px-6 pt-5">
         <div className="flex-1">
           <InsigniaPro />
-          <h3 className="mt-1.5 text-lg font-semibold">Sarflow Pro</h3>
+          <h3 className="mt-1.5 text-lg font-semibold">Trazenda Pro</h3>
           {motivo && <p className="mt-1 text-sm text-base-content/70">{motivo}</p>}
         </div>
         <button className="btn btn-sm btn-square btn-ghost -mr-2" onClick={onCerrar} aria-label="Cerrar">
@@ -132,7 +132,7 @@ export function PlanActual({ plan, onMejorar }) {
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <InsigniaPro />
-          <span className="text-sm font-medium">Sarflow Pro · {s.periodo === 'anual' ? `${PRECIOS.anual} al año` : `${PRECIOS.mensual} al mes`}</span>
+          <span className="text-sm font-medium">Trazenda Pro · {s.periodo === 'anual' ? `${PRECIOS.anual} al año` : `${PRECIOS.mensual} al mes`}</span>
         </div>
         {s.estado === 'past_due' && (
           <div role="alert" className="alert alert-warning alert-soft py-2 text-sm">No se pudo cobrar la última renovación. Revisa tu tarjeta para no perder Pro.</div>
