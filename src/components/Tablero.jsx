@@ -59,12 +59,6 @@ export default function Tablero({ vista = 'columnas', onVista, proyectos, column
     if (el) setVentana({ inicio: el.scrollLeft / el.scrollWidth, ancho: el.clientWidth / el.scrollWidth })
   }
 
-  useEffect(() => {
-    medir()
-    window.addEventListener('resize', medir)
-    return () => window.removeEventListener('resize', medir)
-  }, [vista])
-
   const visibles = useMemo(() => {
     const q = busqueda.toLowerCase()
     return proyectos
@@ -90,6 +84,15 @@ export default function Tablero({ vista = 'columnas', onVista, proyectos, column
             : a.fecha.localeCompare(b.fecha),
       )
   }, [proyectos, busqueda, filtroPrioridad, filtroAsignatura, orden])
+
+  // La búsqueda o los filtros no encuentran nada: solo se ve Pósit, sin columnas
+  const sinResultados = proyectos.length > 0 && visibles.length === 0
+
+  useEffect(() => {
+    medir()
+    window.addEventListener('resize', medir)
+    return () => window.removeEventListener('resize', medir)
+  }, [vista, sinResultados])
 
   // ---------- Arrastrar con eventos de puntero ----------
   // No usa el drag & drop nativo del navegador (falla con pantallas táctiles, algunos trackpads y navegadores
@@ -193,7 +196,7 @@ export default function Tablero({ vista = 'columnas', onVista, proyectos, column
   const propsVista = { tareas: visibles, columnas, fotoDe, onAbrir: abrir, onMover, onBorrar }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className={`flex flex-col ${sinResultados ? '' : 'h-full'}`}>
       {/* Barra de herramientas */}
       <div className="flex flex-wrap items-center gap-2 px-4 md:px-8 pt-6 pb-4">
         <label className="input input-sm w-full md:hidden">
@@ -338,22 +341,26 @@ export default function Tablero({ vista = 'columnas', onVista, proyectos, column
         )}
       </div>
 
-      {visibles.length === 0 && (
-        <div className="mx-4 mb-4 flex flex-col items-center rounded-xl border border-dashed border-base-300 px-4 py-6 text-center md:mx-8">
-          <Posit gesto={proyectos.length ? 'busca' : 'sentado'} className="w-32" />
-          <p className="mt-3 text-sm font-medium">{proyectos.length ? 'No encuentro ninguna tarea así' : 'Aquí no hay tareas todavía'}</p>
-          <p className="mt-1 text-xs text-base-content/60">
-            {proyectos.length ? 'Prueba con otra búsqueda o cambia los filtros.' : 'Crea la primera y empieza a organizarte.'}
-          </p>
-          {proyectos.length === 0 && (
-            <button className="btn btn-sm btn-primary mt-4" onClick={() => onNuevo()}>
-              <IconoMas className="size-4" /> Crear tarea
-            </button>
-          )}
+      {sinResultados && (
+        <div role="status" className="flex min-h-[50dvh] flex-col items-center justify-center px-4 text-center md:min-h-[70dvh]">
+          <Posit gesto="busca" className="w-44" />
+          <p className="mt-4 font-medium">No encuentro ninguna tarea así</p>
+          <p className="mt-1 text-sm text-base-content/60">Prueba con otra búsqueda o cambia los filtros.</p>
         </div>
       )}
 
-      {vistaActual.value !== 'columnas' ? (
+      {proyectos.length === 0 && (
+        <div className="mx-4 mb-4 flex flex-col items-center rounded-xl border border-dashed border-base-300 px-4 py-6 text-center md:mx-8">
+          <Posit gesto="sentado" className="w-32" />
+          <p className="mt-3 text-sm font-medium">Aquí no hay tareas todavía</p>
+          <p className="mt-1 text-xs text-base-content/60">Crea la primera y empieza a organizarte.</p>
+          <button className="btn btn-sm btn-primary mt-4" onClick={() => onNuevo()}>
+            <IconoMas className="size-4" /> Crear tarea
+          </button>
+        </div>
+      )}
+
+      {sinResultados ? null : vistaActual.value !== 'columnas' ? (
         <div className="@container px-4 md:px-8 pb-28 md:pb-8">
           {visibles.length === 0 && vistaActual.value !== 'lista' ? null : vistaActual.value === 'lista' ? (
             <VistaLista {...propsVista} arrastrando={arrastrando} columnaSobre={columnaSobre} onPulsar={alPulsarTarjeta} onNuevo={onNuevo} />
@@ -502,7 +509,7 @@ export default function Tablero({ vista = 'columnas', onVista, proyectos, column
         </div>
       )}
 
-      {vistaActual.value === 'columnas' && <Minimapa
+      {!sinResultados && vistaActual.value === 'columnas' && <Minimapa
         columnas={columnas.map((col) => visibles.filter((p) => p.estado === col.value).length)}
         ventana={ventana}
         scrollRef={scrollRef}
