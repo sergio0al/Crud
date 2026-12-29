@@ -30,7 +30,7 @@ export function CabeceraTabla({ tablero, extra, onCompartir, onRenombrar, onElim
   return (
     <div className="flex flex-wrap items-center gap-3 px-4 md:px-8 pt-5">
       <IconoTabla nombre={tablero.nombre} foto={tablero.foto} className="size-9 text-base rounded-lg" />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 grow basis-[calc(100%-3rem)] sm:basis-0">
         <h2 className="text-base font-semibold truncate">{tablero.nombre}</h2>
         <p className="text-xs text-base-content/60">
           Tabla compartida · {tablero.miembros} {tablero.miembros === 1 ? 'miembro' : 'miembros'}
@@ -42,7 +42,7 @@ export function CabeceraTabla({ tablero, extra, onCompartir, onRenombrar, onElim
         <IconoUsuarios className="size-4" />
         {tablero.soyPropietario ? 'Compartir' : 'Miembros'}
       </button>
-      <div className="dropdown dropdown-end">
+      <div className="dropdown dropdown-end max-sm:ml-auto">
         <div tabIndex={0} role="button" className="btn btn-sm btn-square bg-base-100 border-base-300" aria-label="Más opciones de la tabla">
           <IconoPuntos className="size-4" />
         </div>
