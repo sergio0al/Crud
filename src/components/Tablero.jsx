@@ -378,7 +378,7 @@ export default function Tablero({ vista = 'columnas', onVista, proyectos, column
       <div
         ref={scrollRef}
         onScroll={medir}
-        className="flex-1 overflow-x-auto px-4 md:px-8 pb-28 md:pb-8 snap-x snap-mandatory md:snap-none scroll-px-4"
+        className="flex-1 overflow-x-auto px-4 md:pl-8 md:pr-[17px] md:[scrollbar-gutter:stable] pb-28 md:pb-8 snap-x snap-mandatory md:snap-none scroll-px-4"
       >
         <div className={`flex gap-4 min-h-full ${arrastrando ? 'items-stretch' : 'items-start'}`}>
           {columnas.map((col) => {
@@ -390,7 +390,7 @@ export default function Tablero({ vista = 'columnas', onVista, proyectos, column
               <section
                 key={col.value}
                 data-estado={col.value}
-                className={`group/col relative flex flex-col w-[78vw] max-w-[290px] shrink-0 snap-start rounded-xl border border-base-300 bg-base-100/60 p-2 ${
+                className={`group/col relative flex flex-col w-[78vw] max-w-[290px] shrink-0 md:w-auto md:min-w-[264px] md:max-w-none md:flex-1 snap-start rounded-xl border border-base-300 bg-base-100/60 p-2 ${
                   arrastrando ? 'min-h-[calc(100vh-190px)]' : ''
                 }`}
               >

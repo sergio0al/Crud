@@ -19,7 +19,7 @@ const SECCIONES = [
 
 export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyectos, novedades, integraciones, onIntegracion, owner, tablas, conteos, onNuevaTabla, plan, onPro }) {
   return (
-    <aside className="hidden md:flex flex-col w-60 shrink-0 border-r border-base-300 bg-base-100">
+    <aside className="hidden md:flex flex-col w-66 shrink-0 border-r border-base-300 bg-base-100">
       <div className="flex items-center gap-3 h-16 px-5">
         <IconoLogo className="size-8 shrink-0" />
         <div className="hidden md:block leading-tight">
@@ -32,7 +32,7 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
       <nav className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-2 md:px-3 py-2 space-y-3.5">
         {SECCIONES.map((s) => (
           <div key={s.titulo}>
-            <p className="hidden md:block px-3 mb-1 text-xs text-base-content/60">{s.titulo}</p>
+            <p className="hidden md:block px-3.5 mb-1 text-xs text-base-content/60">{s.titulo}</p>
             <ul className="space-y-0.5">
               {s.items.map(({ id, label, Icono }) => {
                 const activo = vista === id
@@ -41,11 +41,11 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
                     <button
                       onClick={() => onVista(id)}
                       title={label}
-                      className={`w-full flex items-center justify-center md:justify-start gap-3 rounded-lg px-3 py-1.5 text-sm transition ${
+                      className={`w-full flex items-center justify-center md:justify-start gap-3 rounded-lg px-3.5 py-1.5 [@media(min-height:850px)]:py-2.5 text-[15px] leading-5 transition ${
                         activo ? 'bg-base-200 font-medium' : 'text-base-content/80 hover:bg-base-200/60'
                       }`}
                     >
-                      <Icono className="size-[18px] shrink-0" />
+                      <Icono className="size-5 shrink-0" />
                       <span className="hidden md:inline flex-1 text-left">{label}</span>
                       {id === 'tablero' && (
                         <span className="hidden md:inline text-xs text-base-content/50">{totalProyectos}</span>
@@ -61,7 +61,7 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
 
         {tablas.disponible && (
           <div>
-            <div className="flex items-center justify-between px-3 mb-1.5">
+            <div className="flex items-center justify-between px-3.5 mb-1.5">
               <p className="text-xs text-base-content/60">Tablas compartidas</p>
               <button
                 onClick={onNuevaTabla}
@@ -80,11 +80,11 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
                     <button
                       onClick={() => onVista(`t:${t.id}`)}
                       title={t.nombre}
-                      className={`w-full flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition ${
+                      className={`w-full flex items-center gap-3 rounded-lg px-3.5 py-1.5 [@media(min-height:850px)]:py-2.5 text-[15px] leading-5 transition ${
                         activo ? 'bg-base-200 font-medium' : 'text-base-content/80 hover:bg-base-200/60'
                       }`}
                     >
-                      <IconoTabla nombre={t.nombre} foto={t.foto} />
+                      <IconoTabla nombre={t.nombre} foto={t.foto} className="size-5 text-[10px]" />
                       <span className="flex-1 min-w-0 truncate text-left">{t.nombre}</span>
                       <span className="flex items-center gap-1 text-xs text-base-content/50" title={`${t.miembros} miembros`}>
                         {conteos[t.id] ?? 0}
@@ -97,9 +97,9 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
                 <li>
                   <button
                     onClick={onNuevaTabla}
-                    className="w-full flex items-center gap-3 rounded-lg border border-dashed border-base-300 px-3 py-1.5 text-sm text-base-content/50 hover:bg-base-200/60 hover:text-base-content transition"
+                    className="w-full flex items-center gap-3 rounded-lg border border-dashed border-base-300 px-3.5 py-1.5 [@media(min-height:850px)]:py-2.5 text-[15px] leading-5 text-base-content/50 hover:bg-base-200/60 hover:text-base-content transition"
                   >
-                    <IconoMas className="size-[18px] shrink-0" />
+                    <IconoMas className="size-5 shrink-0" />
                     <span className="flex-1 text-left">Crear tabla compartida</span>
                   </button>
                 </li>
@@ -109,14 +109,14 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
         )}
 
         <div>
-          <p className="px-3 mb-1 text-xs text-base-content/60">Integraciones</p>
+          <p className="px-3.5 mb-1 text-xs text-base-content/60">Integraciones</p>
           {integraciones.map(({ clave, info: { corto, Icono }, estadoTexto }) => (
             <button
               key={clave}
               onClick={() => onIntegracion(clave)}
-              className="w-full flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-base-content/80 hover:bg-base-200/60 transition"
+              className="w-full flex items-center gap-3 rounded-lg px-3.5 py-1.5 [@media(min-height:850px)]:py-2.5 text-[15px] leading-5 text-base-content/80 hover:bg-base-200/60 transition"
             >
-              <Icono className="size-[18px] shrink-0" />
+              <Icono className="size-5 shrink-0" />
               <span className="flex-1 text-left">{corto}</span>
               <span title={estadoTexto} className={`size-2 rounded-full ${estadoTexto === 'conectado' ? 'bg-success' : estadoTexto === 'error' ? 'bg-error' : 'bg-base-content/20'}`} />
             </button>
@@ -124,25 +124,25 @@ export default function Sidebar({ vista, onVista, usuario, onSalir, totalProyect
         </div>
 
         <div>
-          <p className="px-3 mb-1 text-xs text-base-content/60">Ajustes</p>
+          <p className="px-3.5 mb-1 text-xs text-base-content/60">Ajustes</p>
           {owner && (
             <button
               onClick={() => onVista('usuarios')}
-              className={`w-full flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition ${
+              className={`w-full flex items-center gap-3 rounded-lg px-3.5 py-1.5 [@media(min-height:850px)]:py-2.5 text-[15px] leading-5 transition ${
                 vista === 'usuarios' ? 'bg-base-200 font-medium' : 'text-base-content/80 hover:bg-base-200/60'
               }`}
             >
-              <IconoUsuarios className="size-[18px] shrink-0" />
+              <IconoUsuarios className="size-5 shrink-0" />
               <span className="flex-1 text-left">Usuarios</span>
             </button>
           )}
           <button
             onClick={() => onVista('configuracion')}
-            className={`w-full flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition ${
+            className={`w-full flex items-center gap-3 rounded-lg px-3.5 py-1.5 [@media(min-height:850px)]:py-2.5 text-[15px] leading-5 transition ${
               vista === 'configuracion' ? 'bg-base-200 font-medium' : 'text-base-content/80 hover:bg-base-200/60'
             }`}
           >
-            <IconoAjustes className="size-[18px] shrink-0" />
+            <IconoAjustes className="size-5 shrink-0" />
             <span className="flex-1 text-left">Configuración</span>
           </button>
         </div>
